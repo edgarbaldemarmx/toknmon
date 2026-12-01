@@ -7,6 +7,8 @@
 # with one field group removed or changed), captures the Codex view
 # (SIM_SLOT=1) and compares the captures: a field the page shows changes the
 # picture, a field it ignores does not.
+# Two cases play the 5h + credits page and then another state in one run, to
+# check that nothing of it is left on the page.
 # SIM_PROGRAM overrides the binary (e.g. a build of an older commit for a RED
 # run).
 # Prints one PASS/FAIL line per case and exits non-zero on any failure.
@@ -39,6 +41,17 @@ variant zero_credits  's/"rc":[0-9]+,"ru":[0-9]+,"rm":[0-9]+,/"rc":0,"ru":0,/'
 variant other_window  's/"s":[0-9.]+,"sr":[0-9]+,/"s":18.0,"sr":140,/'
 variant other_credits 's/"rc":[0-9]+,"ru":[0-9]+,/"rc":1,"ru":2,/'
 variant other_expiry  's/"rm":[0-9]+,/"rm":1500,/'                  # 13d -> 25h
+variant many_credits 's/"rc":[0-9]+,"ru":[0-9]+,/"rc":99,"ru":99,/'      # more than the row fits
+
+# sequence <case> <variant>: the 5h + credits page first, then <variant>'s
+# Codex line, in one run. The page objects are reused between renders, so the
+# capture must equal <variant> played alone.
+sequence() {
+    sed -E '/"p":"codex"/ s/"hold_ms":[0-9]+/"hold_ms":1500/' "$SCENARIO" > "$TMP_DIR/$1.jsonl"
+    grep '"p":"codex"' "$TMP_DIR/$2.jsonl" >> "$TMP_DIR/$1.jsonl"
+}
+sequence then_plain  no_credits
+sequence then_weekly weekly_only
 
 # run_sim <case>: the sim exits on its own after RUN_MS (autoshot); perl's
 # alarm is the portable watchdog (macOS has no `timeout`).
@@ -91,7 +104,7 @@ same() {     # <case a> <case b> <description>
     else fail "$3 (captures differ)"; fi
 }
 
-CASES="both weekly_only no_credits zero_credits other_window other_credits other_expiry"
+CASES="both weekly_only no_credits zero_credits other_window other_credits other_expiry many_credits then_plain then_weekly"
 for c in $CASES; do run_sim "$c" & done
 wait
 for c in $CASES; do run_ok "$c" || { echo "$fails failure(s)"; exit 1; }; done
@@ -102,5 +115,8 @@ differs both no_credits    "5h window + credits: the page still shows the reset 
 differs both other_credits "5h window + credits: the credit counts follow the payload"
 differs both other_expiry  "5h window + credits: the page shows when the next credit expires"
 same zero_credits no_credits "5h window, nothing held or used: the plain 5h block, no credit row"
+differs both many_credits "5h window + credits: a count past the row still draws"
+same then_plain no_credits   "after the 5h + credits page: the plain 5h block is restored"
+same then_weekly weekly_only "after the 5h + credits page: the reset-credit panel is restored"
 
 [ "$fails" -eq 0 ] || { echo "$fails failure(s)"; exit 1; }
