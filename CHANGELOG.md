@@ -40,6 +40,14 @@ H0–H14); the entries below summarize them.
   newer source wins, and `codex_credits = off` still keeps Codex off the
   network. `providers = auto` also detects an install whose session logs are
   all compressed.
+- Codex: plans with the five-hour limit get their five-hour window back. The
+  `RESET CREDITS` panel took the lower block whenever the payload carried
+  reset credits, which is every ChatGPT sign-in, so the page showed the weekly
+  figure only. With both windows the page now keeps a compact five-hour block
+  (`5H · RESETS IN 2H 20M`, figure and bar) over a credit row: `CREDITS`,
+  the segments, "N available" and the line "1 used · Next expires in 13d".
+  With nothing held or used it is the plain `CURRENT · 5H` block. Weekly-only
+  plans keep the panel.
 
 ## [1.1.0] — 2026-10-22
 

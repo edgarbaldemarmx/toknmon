@@ -188,8 +188,14 @@ footer is a dot in the accent plus the status verb.
   the last 30 days; six at most, then five plus "+N") and a metadata line
   such as "1 used · Next expires in 13d", "Available" or "3 used" when
   nothing is held. Without credits the lower third reads "63% remaining".
-  The panel also shows on the C6 boards (it needs no canvas). The Bsod pet
-  sits in the corner.
+  The panel also shows on the C6 boards (it needs no canvas). A plan with
+  the five-hour limit (`s`/`sr` next to `w`/`wr`) keeps its five-hour window
+  instead of the panel: a compact block, `5H · RESETS IN 2H 20M` with the
+  figure and the bar, over a credit row (`CREDITS`, as many segments as fit
+  before the count, then one fewer plus "+N", and "N available") and the same
+  metadata line, so the next expiry stays on screen. With nothing held or
+  used (`rc: 0, ru: 0`) it is the plain `CURRENT · 5H` block of Claude and
+  Kimi. The Bsod pet sits in the corner.
 - **Kimi** (pastel blue): the same two-window module as Claude; the moon in
   the corner.
 - **Grok** (silver): weekly (or monthly) credit window on the track and

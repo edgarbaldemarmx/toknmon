@@ -1,0 +1,11 @@
+# Codex on a plan with the five-hour window and reset credits: the Codex page
+# shows the weekly figure, the compact 5h block and the credit row with the
+# next expiry (tools/test/shell/test_sim_codex_window.sh derives its cases from
+# the Codex line below; keep "s"/"sr" first and "rc"/"ru"/"rm" together).
+# Lines 1-2 open the usage view through an alert and clear it (the sim boots on the
+# splash; see gallery.jsonl). Capture with SIM_SLOT=1 (Codex):
+#   SIM_SCENARIO=sim/codex-5h.jsonl SIM_SLOT=1 SIM_AUTOSHOT_MS=5000
+{"name":"claude (alert opens usage)","hold_ms":0,"p":"claude","s":17.0,"sr":110,"w":73.0,"wr":860,"st":"allowed","acct":"pro","ok":true,"t":1785474000,"tf":24,"m":"codex-5h"}
+{"name":"claude (clear alert)","hold_ms":0,"p":"claude","s":17.0,"sr":110,"w":73.0,"wr":860,"st":"allowed","acct":"pro","ok":true,"t":1785474000,"tf":24,"x":true}
+# 5h at 62 %, weekly at 37 %, 2 credits held, 1 used, soonest expiry in 20000 min (13d).
+{"name":"codex (5h + weekly + reset credits)","hold_ms":600000,"p":"codex","s":62.0,"sr":140,"w":37.0,"wr":5000,"rc":2,"ru":1,"rm":20000,"st":"allowed","ok":true,"t":1785474000,"tf":24}

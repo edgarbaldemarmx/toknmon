@@ -85,7 +85,8 @@ through the whole catalog, custom animations included (`claude.bike`).
   the window comes back.
 - **Codex**: weekly track in the white (monochrome) accent; a `RESET
   CREDITS` panel when the account has reset credits, otherwise "N%
-  remaining"; the Bsod pet in the corner.
+  remaining"; on a plan with the five-hour limit, the five-hour block with
+  a credit row and its next expiry under it; the Bsod pet in the corner.
 - **Kimi**: the same two-window module as Claude, in pastel blue; the moon
   in the corner.
 - **Grok**: weekly (or monthly) credit window on the track and "N%
