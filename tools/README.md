@@ -43,6 +43,7 @@ node convert_grid_animations.js --gif DIR    # + one looping GIF per animation (
 node --test test/                            # converter unit tests
 bash test/shell/test_device_name_validator.sh   # install-mac.sh / flash-mac.sh name validator
 bash test/shell/test_sim_sticky_view.sh         # sticky usage view, headless sim (build -e sim first)
+bash test/shell/test_sim_codex_window.sh        # Codex page with the 5h window + credits, headless sim
 ```
 
 Hand-authored provider mascots (Codex, Kimi, Grok) live as text grids under

@@ -166,6 +166,11 @@ jobs:
       - name: Sticky usage view tests (sim)
         run: bash tools/test/shell/test_sim_sticky_view.sh
 
+      # Codex on a plan with the 5-hour window: captures of the Codex page
+      # must follow the 5h figure, the credits and the next expiry.
+      - name: Codex 5h window tests (sim)
+        run: bash tools/test/shell/test_sim_codex_window.sh
+
       # Headless smoke: the sim runs under SDL's dummy video driver, takes a
       # screenshot after SIM_AUTOSHOT_MS and exits (sim_platform.cpp). The
       # scenario file is resolved relative to cwd, hence `cd firmware`.

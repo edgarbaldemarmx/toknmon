@@ -340,7 +340,11 @@ module in `ui.cpp` (`MOD_*` constants in 480-px design coordinates scaled by
 corner mascot, clock, provider label, battery, rule), figure row (80 px value,
 `%`, inline `WEEKLY USAGE`, `used`), 22 px bar, reset line, then the credit
 panel (Codex), the `CURRENT · 5H` block (Claude, Kimi), the remaining line
-(Grok) or the Clawd grid (Fable), and a footer dot + status verb. The dot
+(Grok) or the Clawd grid (Fable), and a footer dot + status verb. Codex on a
+plan with the five-hour window and reset credits held or used gets both
+(`LOW_WINDOW_CREDITS`): a compact 5h block with the reset in its label over a
+credit row and its expiry line (`MOD_CWIN_*` / `MOD_MINI_*`; scenario
+`firmware/sim/codex-5h.jsonl`, test `test_sim_codex_window.sh`). The dot
 grids of H5/H10 are gone; the splash keeps pure black.
 
 ### Mascot mode and parade (H6)
