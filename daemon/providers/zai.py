@@ -80,9 +80,10 @@ def _header_safe(key) -> bool:
 
 
 def _entry_key(entry) -> str | None:
-    """The ``key`` of a ``{"type":"api","key":"..."}`` object, or None."""
-    if isinstance(entry, dict) and isinstance(entry.get("key"), str) and entry["key"]:
-        return entry["key"]
+    """The ``key`` of a ``{"type":"api","key":"..."}`` object, without
+    surrounding whitespace (as the config key is read), or None."""
+    if isinstance(entry, dict) and isinstance(entry.get("key"), str):
+        return entry["key"].strip() or None
     return None
 
 
@@ -123,10 +124,13 @@ def _sqlite_key() -> str | None:
     # needs the -wal/-shm files and would create them when they are absent, so
     # a database at rest (no write-ahead log on disk) is read as an immutable
     # file instead, which touches nothing. While opencode has it open the log
-    # exists and may hold the newest rows, so that case reads through it.
+    # and its -shm index both exist and the log may hold the newest rows, so
+    # that case reads through it. A log left behind without its index (opencode
+    # was killed) is not read: recovering it would create the index, so the
+    # database file alone is used until opencode opens it again.
     try:
-        wal = Path(str(path) + "-wal")
-        live = wal.is_file() and wal.stat().st_size > 0
+        wal, shm = Path(str(path) + "-wal"), Path(str(path) + "-shm")
+        live = wal.is_file() and wal.stat().st_size > 0 and shm.is_file()
     except OSError:
         live = False
     modes = ("mode=ro", "mode=ro&immutable=1") if live else ("mode=ro&immutable=1",)

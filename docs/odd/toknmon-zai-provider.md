@@ -27,10 +27,10 @@ Objective: the meter shows the Z.ai coding plan's five-hour and weekly usage on 
 | --- | --- | --- | --- | --- |
 | T1 | S1, S2, S3 (daemon), S6 (installer, config example, menu-bar list, daemon tests) | delegated writer (parallel with T2/T3: independent unit, disjoint files, several hundred lines); parent review added the WAL-safe read and the malformed-URL guard | done | `e0d9673` |
 | T2 | S5 proposals: three mascots, three accents, shown to the user | inline | done (artifact "Z.ai Mascot Proposals"; the user picked Zig + lime `C6F26B`) | — |
-| T3 | S3 (firmware), S4, sim scenario and test | inline | done | see L5 |
-| T4 | S5 final art after the user's pick: `zai.icon`, `zai.idle`, `zai.zip`, `zai.bike` | inline | done | see L5 |
-| T5 | S6 docs and CHANGELOG (shared files: the parent writes them) | inline | done | see L5 |
-| T6 | independent verification (Risk items 1 saved pick, 2 API key handling, 3 view numbers and payload, 5 installer) | one verifier at the feature's end | pending | — |
+| T3 | S3 (firmware), S4, sim scenario and test | inline | done | `f108cfc` |
+| T4 | S5 final art after the user's pick: `zai.icon`, `zai.idle`, `zai.zip`, `zai.bike` | inline | done | `f108cfc` |
+| T5 | S6 docs and CHANGELOG (shared files: the parent writes them) | inline | done | `f108cfc` |
+| T6 | independent verification (Risk items 1 saved pick, 2 API key handling, 3 view numbers and payload, 5 installer) | one verifier at the feature's end | done: one finding (L6), corrected; recheck in L6 | see L6 |
 | T7 | install on the user's Mac, board check, publish | inline, each step on the user's go | pending | — |
 
 ## Log
@@ -47,4 +47,5 @@ Objective: the meter shows the Z.ai coding plan's five-hour and weekly usage on 
   - Builds: `sim`, `waveshare_amoled_216` (flash 77.3 %, as before), `waveshare_amoled_216_c6`, `waveshare_amoled_18`.
   - Not done: no hardware check yet (T7), other board sizes not looked at.
   - Open: what Z.ai returns for the five-hour window once it has usage (`nextResetTime` present?) was not observed; the account was at 0 %.
+- **L6** (2026-12-12) T6, independent verifier over `e0d9673` + `f108cfc` against `10b713a`. Verdicts: S1 PASS, S2 PASS with one gap, S3 PASS (daemon and firmware), S4 PASS on logs and the test's captures, S5 not reviewed (art is the user's call), S6 PASS (installer diff is text only; docs prose not read). No firmware finding: 27 sim runs over `SIM_SLOT` 0-7 and 255, 20 over its own scenarios (Z.ai only, no `s`, with `rc`/`f`/`fl`, `ok:false` after ok, unknown `p`), mascot mode and parade, all exit 0; views 0-4 and 6 byte-identical to `main` below the header (12 of 12); no place left that mixes a view id with a slot index. Finding B1: a non-empty `opencode.db-wal` left without `-shm` (opencode killed) made the read-only open create `opencode.db-shm`. Correction (test first, RED then GREEN): the log is read only when its `-shm` index exists too; otherwise the database file is read as immutable. Also taken from the report: a key stored by opencode is trimmed like the config key, the installer's "no provider detected" line no longer calls every provider a CLI, and the stray-pick probes (`SIM_SLOT=6`, `255`) joined `test_sim_zai_view.sh` (26 checks). Daemon suite: 449 passed, 2 skipped. Known and not from this change: `test_sim_sticky_view.sh` fails intermittently on `main` too (blinking header mascot in a full-frame compare).
 

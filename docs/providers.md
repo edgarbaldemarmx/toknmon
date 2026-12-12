@@ -160,7 +160,9 @@ providers = claude, grok         # Claude and Grok only
   it open the daemon reads through its write-ahead log, and when it is at
   rest the daemon reads the file as immutable, so no `-wal` / `-shm` file is
   created next to it and opencode is never blocked (a locked or unreadable
-  database just means "no key from this source"). The ZCode desktop app
+  database just means "no key from this source"). A log left behind
+  without its index, after opencode was killed, is not read either: the
+  database file alone is used until opencode opens it again. The ZCode desktop app
   keeps its own sign-in in a form the daemon cannot use; the limit is
   per plan, so what you spend there should count too (not verified).
 

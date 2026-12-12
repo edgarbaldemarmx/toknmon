@@ -406,3 +406,35 @@ def test_malformed_usage_url_reports_no_data_instead_of_raising(monkeypatch, iso
     res = _run(zai.poll(client=httpx.AsyncClient(), now=NOW))
     assert res.ok is False
     assert not any(KEY in line for line in isolated)
+
+
+def test_stale_wal_without_shm_is_read_without_creating_a_shm_file(tmp_path):
+    """After opencode is killed a write-ahead log can stay behind without its
+    -shm index. Reading through it would create the index next to opencode's
+    database, so the database file alone is read."""
+    src = tmp_path / "src"
+    src.mkdir()
+    conn = sqlite3.connect(src / "opencode.db", isolation_level=None)
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("PRAGMA wal_autocheckpoint=0")
+    conn.execute("CREATE TABLE credential (id TEXT, integration_id TEXT, label TEXT, value TEXT, "
+                 "connector_id TEXT, method_id TEXT, active INTEGER, time_created INTEGER, "
+                 "time_updated INTEGER)")
+    conn.execute("INSERT INTO credential VALUES ('c0','zai','',?,'','',1,0,0)", (_api("wal-key-3"),))
+    conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")              # the row is in the database file
+    conn.execute("UPDATE credential SET time_updated = 1")       # and the log is not empty
+    target = _opencode_dir(tmp_path)
+    try:
+        for name in ("opencode.db", "opencode.db-wal"):
+            (target / name).write_bytes((src / name).read_bytes())
+    finally:
+        conn.close()
+    assert (target / "opencode.db-wal").stat().st_size > 0
+    before = {p.name: p.read_bytes() for p in target.iterdir()}
+    assert zai.find_key()[0] == "wal-key-3"
+    assert {p.name: p.read_bytes() for p in target.iterdir()} == before
+
+
+def test_key_from_opencode_with_surrounding_whitespace_is_used_like_the_config_key(tmp_path):
+    _make_db(tmp_path, [("zai", _api("  sqlite-key-9\n"), 1)])
+    assert zai.find_key()[0] == "sqlite-key-9"

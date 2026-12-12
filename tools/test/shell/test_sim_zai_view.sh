@@ -112,6 +112,8 @@ for v in 0 1 2 3 4; do
     run_sim "with_$v"    "$WITH_ZAI" "$v" &
     run_sim "without_$v" "$NO_ZAI"   "$v" &
 done
+run_sim stray_6      "$WITH_ZAI" 6 &
+run_sim stray_255    "$WITH_ZAI" 255 &
 run_sim page_with    "$WITH_ZAI" 0 6 &
 run_sim page_without "$NO_ZAI"   0 5 &
 wait
@@ -140,6 +142,14 @@ for v in 0 1 2 3 4; do
 done
 run_ok with_4 4 &&
     expect_shown with_4 "" "saved pick 4 is still the Fable view (no fallback, no Z.ai)"
+
+# A stored pick outside 0-5 (another firmware, a worn flash cell) is Claude.
+for n in 6 255; do
+    run_ok "stray_$n" "$n" && {
+        expect_shown "stray_$n" "" "saved pick $n (no such view): the Claude view, never Z.ai"
+        same "stray_$n" with_0 "saved pick $n draws the Claude page"
+    }
+done
 
 # --- no Z.ai data: the pick waits, another view stands in ---
 run_ok absent 5 &&

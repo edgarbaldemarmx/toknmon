@@ -334,8 +334,8 @@ configure_providers() {
         echo "  +--------------------------------------------------------------------"
         if [ ${#found[@]} -eq 0 ]; then
             echo "  WARNING: no provider detected. The daemon will install and connect, but the"
-            echo "  device stays on its splash screen until a supported CLI (claude, codex,"
-            echo "  kimi, grok or zai) is installed and logged in; it is then picked up automatically."
+            echo "  device stays on its splash screen until a supported provider (claude, codex,"
+            echo "  kimi, grok or zai) is set up and signed in; it is then picked up automatically."
         fi
     fi
 
