@@ -1,0 +1,3 @@
+{"code":200,"msg":"Operation successful","success":true,"data":{"level":"max","limits":[
+  {"type":"CREDIT_LIMIT","unit":3,"number":5,"usage":28000,"currentValue":0,"remaining":28000,"percentage":0},
+  {"type":"CREDIT_LIMIT","unit":6,"number":1,"usage":140000,"currentValue":0,"remaining":140000,"percentage":0,"nextResetTime":1797376105999}]}}

@@ -38,6 +38,7 @@ try:
     from daemon.providers import codex as codex_provider
     from daemon.providers import grok as grok_provider
     from daemon.providers import kimi as kimi_provider
+    from daemon.providers import zai as zai_provider
 except ImportError:  # running as a script from daemon/
     from providers import (
         AUTO, PROVIDERS, detect, parse_providers_setting, resolve_providers, to_payload,
@@ -46,6 +47,7 @@ except ImportError:  # running as a script from daemon/
     from providers import codex as codex_provider
     from providers import grok as grok_provider
     from providers import kimi as kimi_provider
+    from providers import zai as zai_provider
 
 # BLE device name. The firmware default is "ToknMon"; users can rename their
 # board (`name <text>` over USB serial, or via flash-mac.sh) and record the same
@@ -301,6 +303,8 @@ def read_config_value(key: str) -> str | None:
 # every other key); the package cannot import this module itself.
 kimi_provider.read_config = read_config_value
 grok_provider.read_config = read_config_value
+zai_provider.read_config = read_config_value
+zai_provider.log = log
 codex_provider.read_config = read_config_value
 
 

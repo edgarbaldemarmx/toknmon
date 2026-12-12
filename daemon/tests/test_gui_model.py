@@ -135,13 +135,13 @@ def test_apps_value_for_focus_toggle():
 
 def test_provider_states_auto():
     assert model.provider_states(None) == {"auto": True, "claude": False, "codex": False,
-                                           "kimi": False, "grok": False}
+                                           "kimi": False, "grok": False, "zai": False}
     assert model.provider_states("auto") == model.provider_states(None)
 
 
 def test_provider_states_explicit_list():
     states = model.provider_states("codex, claude")
-    assert states == {"auto": False, "claude": True, "codex": True, "kimi": False, "grok": False}
+    assert states == {"auto": False, "claude": True, "codex": True, "kimi": False, "grok": False, "zai": False}
 
 
 def test_toggle_provider_from_auto_starts_an_explicit_list():
