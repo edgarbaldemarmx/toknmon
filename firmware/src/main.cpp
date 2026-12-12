@@ -363,7 +363,7 @@ static void cmd_screen(const char* arg) {
                 return;
             }
         }
-        qa_reply(false, "unknown provider (claude|codex|kimi|grok)");
+        qa_reply(false, "unknown provider (claude|codex|kimi|grok|zai)");
     }
     else                                   qa_reply(false, "unknown screen (usage|apps|focus|splash [provider])");
 }
@@ -401,7 +401,7 @@ static void cmd_slot(const char* arg) {
     char* end = NULL;
     long idx = strtol(arg, &end, 10);
     if (end == arg || *end != '\0' || idx < 0 || idx >= UI_VIEW_COUNT) {
-        qa_reply(false, "slot must be 0-4");
+        qa_reply(false, "slot must be 0-5");
         return;
     }
     qa_reply(ui_show_slot((int)idx), "slot not fresh");

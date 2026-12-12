@@ -57,6 +57,19 @@ console (115200 baud) prints every BLE event and payload.
 | `auth.json` permissions after a refresh | The daemon rewrites `~/.grok/auth.json` atomically with mode 0600 and keeps every other field; make sure `~/.grok` is writable by your user |
 | Grok shows 0 % with a 0 m countdown | The credit period in the last value has ended; the next live poll or Grok run brings the new period |
 
+### Z.ai
+
+| Symptom | Fix |
+| --- | --- |
+| `zai: unavailable — Z.ai API key not found: …` (`--detect`, or `zai skipped` in the log) | Sign in to Z.ai in opencode (`opencode auth login`), or set `zai_api_key` in `~/.config/toknmon/config`. The message names the opencode database it looked in; a custom `XDG_DATA_HOME` moves it |
+| `Z.ai: usage unavailable (HTTP 401)` | The key was rejected: it was revoked, or it belongs to the other region. Sign in again in opencode or replace `zai_api_key`; for a mainland-China account set `zai_usage_url = https://open.bigmodel.cn/api/monitor/usage/quota/limit` |
+| `Z.ai: usage unavailable (HTTP <code>)` / `(request failed (<error>))` / `(invalid JSON)` | The endpoint failed or is unreachable. The daemon asks again 5 minutes later; until then the Z.ai page keeps its last values and drops out of paging |
+| `Z.ai: usage unavailable (no usable quota data in the response)` | The account has no five-hour or weekly limit in the response (no active GLM Coding Plan, or Z.ai changed the format). Check the plan on z.ai; if it is active, open an issue with the shape of the response (never the key) |
+| `Z.ai: the API key from <source> is not usable (it must be printable ASCII without spaces); ignoring it` | The value in that source is not a key (a stray quote, a line break). Fix `zai_api_key`, or sign in again in opencode |
+| `Z.ai: zai_usage_url must start with https://; using the default URL` | The override is not HTTPS. Use an `https://` URL or remove the key |
+| Z.ai shows "Resets in 5h" (or 7d) and never counts down | Z.ai sends no reset time for a window with nothing used; the countdown starts with the first request in that window |
+| The board never shows a Z.ai page although the daemon sends it | The board runs a firmware from before Z.ai: it ignores the payload. Flash the current firmware (`./flash-mac.sh`) |
+
 ## Board
 
 | Symptom | Cause | Fix |

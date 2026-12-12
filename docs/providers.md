@@ -1,6 +1,6 @@
 # Providers
 
-The daemon monitors up to four AI coding assistants and pushes one BLE
+The daemon monitors up to five AI coding assistants and pushes one BLE
 payload per provider. The board keeps one usage slot per provider and shows
 them as a carousel with a palette and a mascot of their own.
 
@@ -10,13 +10,14 @@ them as a carousel with a palette and a mascot of their own.
 | OpenAI Codex CLI | `codex` | `GET https://chatgpt.com/backend-api/wham/usage` with the Codex CLI's ChatGPT sign-in (`${CODEX_HOME:-~/.codex}/auth.json`); fallback: newest `rate_limits` entry in `${CODEX_HOME:-~/.codex}/sessions/**/rollout-*.jsonl` modified in the last 7 days | one GET every 5 minutes plus the hourly reset-credit GETs; **none** with an API-key login or `codex_credits = off` (local files only) | the weekly percentage in large type over a full-width track, the reset time, and the **RESET CREDITS** panel when the account has reset credits (otherwise "N% remaining"); the Bsod pet mascot |
 | Kimi Code | `kimi` | `GET ${KIMI_CODE_BASE_URL:-https://api.kimi.com/coding/v1}/usages` with the freshest token in `~/.kimi-code/credentials/*.json` | one GET per poll, plus a token refresh when needed | the same weekly + **Current · 5h** module in pastel blue; the crescent-moon mascot |
 | Grok Build CLI | `grok` | `GET ${GROK_CLI_CHAT_PROXY_BASE_URL:-https://cli-chat-proxy.grok.com/v1}/billing?format=credits` with the `key` in `${GROK_HOME:-~/.grok}/auth.json`; fallback: the newest `billing: fetched credits config` line in `~/.grok/logs/unified.jsonl` when it is newer than 6 h | one GET per poll, plus a token refresh (Grok's own OIDC protocol) when needed | the weekly credit percentage in large type over a full-width track and "N% remaining" (Grok has no 5-hour window); the black-hole Grokbot-style ball mascot |
+| Z.ai GLM Coding Plan | `zai` | `GET https://api.z.ai/api/monitor/usage/quota/limit` (override: `zai_usage_url`) with the Z.ai API key in the `Authorization` header; the key comes from `zai_api_key` in the config, or from the credential opencode stores when you sign in to Z.ai | one GET at most every 5 minutes, **no token spend** | the same weekly + **Current · 5h** module in lime |
 
 Palettes (H14 design tokens, `firmware/src/theme.h`): one dark background
 (`#0B0F14`), surface `#121A23`, track `#33414F`, text `#F2F5F7`, muted
 `#AAB5C0`; each provider contributes only its accent — Claude terracotta
 (`#E3A18B`), Codex monochrome (`#F2F5F7`; ice blue `#B8DDFF` is kept as a
 commented alternative), Kimi pastel blue (`#9DB7FF`), Grok silver
-(`#CDD5DF`) — applied to the title, the filled track, the credit segments,
+(`#CDD5DF`), Z.ai lime (`#C6F26B`) — applied to the title, the filled track, the credit segments,
 the remaining / 5h figures and the footer dot, so nothing on a Codex, Kimi
 or Grok screen reads as Claude's terracotta.
 
@@ -40,6 +41,7 @@ providers = claude, grok         # Claude and Grok only
   | `codex` | at least one `rollout-*.jsonl`, or a compressed `rollout-*.jsonl.zst`, exists under `${CODEX_HOME:-~/.codex}/sessions` (any age) |
   | `kimi` | a credential file with an access token exists under `~/.kimi-code/credentials` (an expired token is fine, the daemon refreshes it) |
   | `grok` | `${GROK_HOME:-~/.grok}/auth.json` has an entry with a non-empty `key` (an expired token is fine, the daemon refreshes it) |
+  | `zai` | `zai_api_key` is set in the ToknMon config, or opencode holds an active Z.ai credential (`${XDG_DATA_HOME:-~/.local/share}/opencode/opencode.db`, or the older `auth.json` next to it) |
 
   Logging in to a new tool or running it once is picked up within a minute,
   no reinstall and no restart. The daemon logs the resolved set whenever it
@@ -145,6 +147,39 @@ providers = claude, grok         # Claude and Grok only
   (`currentPeriod`, weekly or monthly); it lands on the weekly keys `w`/`wr`
   and the countdown runs to the real period end. A period whose end has
   passed reads 0 %.
+- **Z.ai** (GLM Coding Plan): the daemon needs your Z.ai API key and looks
+  for it in this order, first usable hit wins:
+  1. `zai_api_key` in `~/.config/toknmon/config`.
+  2. The credential opencode stores when you sign in to Z.ai (`opencode
+     auth login`, provider "Z.AI" or "Z.AI Coding Plan"): table `credential`
+     of `${XDG_DATA_HOME:-~/.local/share}/opencode/opencode.db`, the active
+     row of integration `zai`, then `zai-coding-plan`.
+  3. opencode's older `auth.json` in the same directory.
+
+  opencode's database is only ever read, never written: while opencode has
+  it open the daemon reads through its write-ahead log, and when it is at
+  rest the daemon reads the file as immutable, so no `-wal` / `-shm` file is
+  created next to it and opencode is never blocked (a locked or unreadable
+  database just means "no key from this source"). The ZCode desktop app
+  keeps its own sign-in in a form the daemon cannot use; the limit is
+  per plan, so what you spend there should count too (not verified).
+
+  The key is sent as the raw `Authorization` header (no `Bearer`) to the
+  usage URL and nowhere else, and it never reaches the log. The URL must be
+  HTTPS and redirects are not followed; `zai_usage_url` overrides it (for
+  the mainland-China host use
+  `https://open.bigmodel.cn/api/monitor/usage/quota/limit`; the daemon never
+  switches hosts by itself). The endpoint is the one Z.ai's own usage
+  plugin calls; Z.ai does not document it, so it may change.
+
+  The response lists the plan's limits; the daemon maps the five-hour one
+  (`unit: 3`) to `s`/`sr` and the weekly one (`unit: 6`) to `w`/`wr`, with
+  `percentage` as the used share and `nextResetTime` as the reset. A limit
+  without `nextResetTime` (seen on an untouched window) reports its full
+  length as the reset time. The monthly tool quota (`TIME_LIMIT`) is not
+  shown. The network is asked at most every 5 minutes; between fetches the
+  countdowns keep aging. A failed fetch sends `ok: false` for up to 5
+  minutes (the slot drops out of paging) rather than an old value as live.
 
 ### Removing a provider
 
@@ -201,6 +236,9 @@ footer is a dot in the accent plus the status verb.
 - **Grok** (silver): weekly (or monthly) credit window on the track and
   "95% remaining"; Grok has no 5-hour window. The Grokbot-style ball sits in
   the corner.
+- **Z.ai** (lime): the same two-window module as Claude and Kimi, weekly on
+  top and the `CURRENT · 5H` block under it; Zig, the zigzag creature, sits
+  in the corner. It is the last page of the carousel, after Grok.
 - **Carousel**: the meter stays on the slot you picked (stored on the board,
   restored after a reboot); tap or swipe left/right to page; the title shows
   the provider name in its accent. Data older than 90 s is stale (the daemon
@@ -216,12 +254,13 @@ One JSON object per provider per poll, written to the BLE RX characteristic
 {"p":"claude","s":17,"sr":110,"w":73,"wr":860,"f":1,"fr":860,"st":"allowed","ok":true,"t":1760000000,"tf":24}
 {"p":"codex","w":40,"wr":5000,"st":"allowed","ok":true,"t":1760000000,"tf":24}
 {"p":"grok","w":5,"wr":7200,"st":"allowed","ok":true,"t":1760000000,"tf":24}
+{"p":"zai","s":62,"sr":140,"w":37,"wr":3000,"st":"allowed","ok":true,"t":1760000000,"tf":24}
 {"p":"kimi","ok":false}
 ```
 
 | Key | Meaning |
 | --- | --- |
-| `p` | provider id (`claude`, `codex`, `kimi`, `grok`); missing means `claude` (compatible with Clawdmeter payloads) |
+| `p` | provider id (`claude`, `codex`, `kimi`, `grok`, `zai`); missing means `claude` (compatible with Clawdmeter payloads). A firmware that does not know the id ignores the payload |
 | `s`, `sr` | session (5h) percent used and minutes until it resets; omitted when the plan has no such window |
 | `w`, `wr` | weekly percent used and minutes until reset (Grok: its credit window, weekly or monthly); omitted when the plan has no such window |
 | `f`, `fr` | model-scoped weekly window (Fable) percent and minutes; Claude only, only when present |
@@ -280,8 +319,14 @@ failed hourly credit refresh omits the credit keys until the next one. Set
 2. Register its `poll` and `detect` in `PROVIDERS` and `DETECTORS` in
    `daemon/providers/__init__.py` (registry order is the `auto` order), and
    add it to the installer's provider list (`install-mac.sh`).
-3. Firmware: add a slot (`PROVIDER_COUNT`, `provider_short()` in
-   `main.cpp`), a palette in `theme.h`, and optionally a mascot spec and
-   provider set in `splash.cpp` ([`animations.md`](animations.md)).
+3. Firmware: add a slot at the end (`PROVIDER_COUNT`, `provider_name()` and
+   `provider_short()` in `data.h`), a palette in `theme.h`, a view id in
+   `ui.h` and its place in `VIEW_ORDER` (`ui.cpp`), and a mascot spec and
+   provider set in `splash.cpp` ([`animations.md`](animations.md)). View ids
+   are what the board stores as the picked page and what `slot N` and
+   `SIM_SLOT` carry, so an existing id never changes: a new provider takes
+   the next free one (Z.ai is slot 4 and view 5, because view 4 is Fable).
 4. Add fixtures and tests under `daemon/tests/` (`test_providers_*.py`) and a
-   scenario line in `firmware/sim/scenario.jsonl`.
+   scenario for the sim (`firmware/sim/zai.jsonl` and
+   `tools/test/shell/test_sim_zai_view.sh` are the model: the new page
+   follows its payload and every older page draws what it drew before).

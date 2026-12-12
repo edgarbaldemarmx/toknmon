@@ -46,7 +46,7 @@ bash test/shell/test_sim_sticky_view.sh         # sticky usage view, headless si
 bash test/shell/test_sim_codex_window.sh        # Codex page with the 5h window + credits, headless sim
 ```
 
-Hand-authored provider mascots (Codex, Kimi, Grok) live as text grids under
+Hand-authored provider mascots (Codex, Kimi, Grok, Z.ai) live as text grids under
 `assets/animations/`; the format and rules are documented in
 `docs/animations.md` and `CLAUDE.md` ("Custom animations"). `--gif` writes
 `<name>.gif` per animation, byte-deterministic between runs; the committed

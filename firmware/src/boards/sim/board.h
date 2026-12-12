@@ -25,12 +25,13 @@
 //
 // Headless / CI: SDL_VIDEODRIVER=dummy SIM_AUTOSHOT_MS=<ms> saves a
 // screenshot (SIM_AUTOSHOT_PATH, default sim-autoshot.bmp) after <ms> and
-// exits. SIM_SPLASH_PROVIDER=claude|codex|kimi|grok opens mascot mode for that
+// exits. SIM_SPLASH_PROVIDER=claude|codex|kimi|grok|zai opens mascot mode for that
 // provider at ~1 s; SIM_PARADE=1 starts the mascot parade as soon as a
 // provider slot is fresh (pair it with a multi-provider scenario to see the
 // hand-off). Both do what the serial `screen splash <p>` / `parade on`
-// commands do on hardware (ble_sim.cpp). SIM_SLOT=0-4 starts with that
-// usage view picked (4 = Fable) (as if the user had swiped to it before a reboot).
+// commands do on hardware (ble_sim.cpp). SIM_SLOT=0-5 starts with that
+// usage view picked (4 = Fable, 5 = Z.ai) (as if the user had swiped to it before a reboot);
+// SIM_NEXT=<n> then pages the carousel n times from ~2 s on (serial `next`).
 // SIM_SCREEN=apps|focus opens the app center / Focus at ~1 s (serial `screen
 // apps|focus`); SIM_FOCUS=start|done then starts a block or finishes one at
 // once (serial `focus start` / `focus finish`).

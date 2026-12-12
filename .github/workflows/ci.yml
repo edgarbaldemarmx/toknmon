@@ -171,6 +171,12 @@ jobs:
       - name: Codex 5h window tests (sim)
         run: bash tools/test/shell/test_sim_codex_window.sh
 
+      # Z.ai view (view 5): its page follows the payload, the views that
+      # existed before it draw the same pages and keep their numbers, and it
+      # pages last.
+      - name: Z.ai view tests (sim)
+        run: bash tools/test/shell/test_sim_zai_view.sh
+
       # Headless smoke: the sim runs under SDL's dummy video driver, takes a
       # screenshot after SIM_AUTOSHOT_MS and exits (sim_platform.cpp). The
       # scenario file is resolved relative to cwd, hence `cd firmware`.

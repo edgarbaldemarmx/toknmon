@@ -26,9 +26,12 @@ void ui_tick_anim(void);
 bool ui_carousel_next(void);
 bool ui_carousel_prev(void);
 bool ui_show_slot(int idx);
-// Views the carousel pages: 0..PROVIDER_COUNT-1 are the provider slots,
-// UI_VIEW_FABLE is Claude's model-scoped weekly limit drawn as Clawds.
-#define UI_VIEW_FABLE PROVIDER_COUNT
+// Views the carousel pages. A view id is what the saved pick, serial `slot N`
+// and SIM_SLOT carry, so the ids never move: 0-3 are the first four provider
+// slots, 4 is the Fable view (Claude's model-scoped weekly limit drawn as
+// Clawds), and a provider added after it takes the next id (5 = Z.ai).
+#define UI_VIEW_FABLE 4
+#define UI_VIEW_ZAI   5
 #define UI_VIEW_COUNT (PROVIDER_COUNT + 1)
 // NVS location of the view the user picked (restored at boot).
 #define UI_SLOT_NVS_NAMESPACE "clawdmeter"

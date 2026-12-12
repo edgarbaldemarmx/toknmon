@@ -1,0 +1,54 @@
+# Z.ai corner icon (usage view only, never a splash entry): Zig, a chunky
+# lime zigzag creature (an original character, not the Z.ai logo) with its
+# face on the top bar, lit from the upper left and shaded to a moss edge on
+# the lower right.
+# Frame 0 is the still pose (the corner idle); frame 1 is the blink act.
+name: zai.icon
+origin: 18 19
+palette:
+  . = transparent
+  h = #F1FFB8
+  b = #C6F26B
+  m = #98D136
+  d = #5C8C1C
+  k = #141413
+  w = #FFFFFF
+hold: 140
+--- hold=2400 # f0 still
+..hhhhhhhhhhhhhh..
+.hbbbbbbbbbbbbbbm.
+.hbwkbbbbbbwkbbbm.
+.hbkkbbbbbbkkbbbm.
+.hbbbbbkkbbbbbbbm.
+.mbbbbbbbbbbbbbmd.
+..ddddddhbbbbbmd..
+.......hbbbbbmd...
+......hbbbbbmd....
+.....hbbbbbmd.....
+....hbbbbbmd......
+...hbbbbbmd.......
+..hbbbbbbhhhhhhh..
+.hbbbbbbbbbbbbbbm.
+.hbbbbbbbbbbbbbbm.
+.hbbbbbbbbbbbbbmm.
+.mbbbbbbbbbbbbmmd.
+..dddddddddddddd..
+--- hold=140 # f1 blink
+..hhhhhhhhhhhhhh..
+.hbbbbbbbbbbbbbbm.
+.hbbbbbbbbbbbbbbm.
+.hbkkbbbbbbkkbbbm.
+.hbbbbbkkbbbbbbbm.
+.mbbbbbbbbbbbbbmd.
+..ddddddhbbbbbmd..
+.......hbbbbbmd...
+......hbbbbbmd....
+.....hbbbbbmd.....
+....hbbbbbmd......
+...hbbbbbmd.......
+..hbbbbbbhhhhhhh..
+.hbbbbbbbbbbbbbbm.
+.hbbbbbbbbbbbbbbm.
+.hbbbbbbbbbbbbbmm.
+.mbbbbbbbbbbbbmmd.
+..dddddddddddddd..
