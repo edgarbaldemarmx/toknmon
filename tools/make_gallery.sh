@@ -55,10 +55,14 @@ shot codex-dots        4000 SIM_SLOT=1 &
 shot kimi-usage        4000 SIM_SLOT=2 &
 shot grok-dots         4000 SIM_SLOT=3 &
 shot fable-clawds      4000 SIM_SLOT=4 &
+# Z.ai has its own scenario (the gallery data plus a Z.ai payload), so the
+# views above keep the data they always had.
+shot zai-usage         4000 SIM_SCENARIO="$ROOT/firmware/sim/zai.jsonl" SIM_SLOT=5 &
 shot splash-claude     4000 SIM_SPLASH_PROVIDER=claude &
 shot mascot-codex      3000 SIM_SPLASH_PROVIDER=codex &
 shot mascot-kimi       3000 SIM_SPLASH_PROVIDER=kimi &
 shot mascot-grok       3000 SIM_SPLASH_PROVIDER=grok &
+shot mascot-zai        3000 SIM_SCENARIO="$ROOT/firmware/sim/zai.jsonl" SIM_SPLASH_PROVIDER=zai &
 shot scene-codex-rain 37500 SIM_SPLASH_PROVIDER=codex &
 shot scene-kimi-night 30700 SIM_SPLASH_PROVIDER=kimi &
 shot scene-grok-stars 27000 SIM_SPLASH_PROVIDER=grok &

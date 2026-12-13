@@ -34,6 +34,7 @@
 // #define THEME_CODEX lv_color_hex(0xB8DDFF)   // ice blue alternative
 #define THEME_KIMI     lv_color_hex(0x9DB7FF)   // pastel of Moonshot's 0x3B6CF6
 #define THEME_GROK     lv_color_hex(0xCDD5DF)   // silver
+#define THEME_ZAI      lv_color_hex(0xC6F26B)   // lime
 #define THEME_FOCUS    lv_color_hex(0xF2C078)   // amber: the Focus app, not a provider
 
 // Per-provider palette. The usage page tints only the accent slots; the
@@ -55,6 +56,7 @@ static inline ProviderTheme provider_theme(int provider) {
     case PROVIDER_CODEX: t.accent = THEME_CODEX; break;
     case PROVIDER_KIMI:  t.accent = THEME_KIMI;  break;
     case PROVIDER_GROK:  t.accent = THEME_GROK;  break;
+    case PROVIDER_ZAI:   t.accent = THEME_ZAI;   break;
     default:             t.accent = THEME_CLAUDE; break;
     }
     t.bar_ok      = THEME_GREEN;

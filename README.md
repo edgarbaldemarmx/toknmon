@@ -12,7 +12,8 @@
 
 **ToknMon** is a desk-side usage meter for AI coding assistants. A pocket-size
 ESP32-S3 board with a round-cornered AMOLED shows the rate-limit windows of
-**Claude Code**, **OpenAI Codex CLI**, **Kimi Code** and **Grok Build CLI** side by side, each
+**Claude Code**, **OpenAI Codex CLI**, **Kimi Code**, **Grok Build CLI** and the
+**Z.ai GLM Coding Plan** side by side, each
 with its own colors and pixel-art mascot, fed over Bluetooth by a small daemon
 on your Mac. The meter stays on screen until you touch it; a tap, swipe or
 long-press brings up the animations.
@@ -59,10 +60,10 @@ requests are welcome, support is best-effort.
 
 | | |
 | --- | --- |
-| <img src="docs/media/screens/claude-usage.png" width="240" alt="Claude usage view with Current and Weekly bars"> | **Four providers, one carousel.** Claude Code (5-hour session and weekly bars, plus the model-scoped **Fable** weekly window on its own page of small Clawds when your plan has one), Codex CLI, Kimi Code and Grok Build CLI each get a slot. Tap or swipe to page; it stays on the provider you picked, even after a reboot. Paging skips slots without fresh data. |
+| <img src="docs/media/screens/claude-usage.png" width="240" alt="Claude usage view with Current and Weekly bars"> | **Five providers, one carousel.** Claude Code (5-hour session and weekly bars, plus the model-scoped **Fable** weekly window on its own page of small Clawds when your plan has one), Codex CLI, Kimi Code, Grok Build CLI and the Z.ai GLM Coding Plan each get a slot. Tap or swipe to page; it stays on the provider you picked, even after a reboot. Paging skips slots without fresh data. |
 | <img src="docs/media/screens/hw-codex.png" width="240" alt="Codex page on the real panel: weekly bar, reset-credit panel and the Bsod mascot in the header"> | **A screen per provider, one design system.** Every page shares the same module (H14): title and mascot in the header, the weekly figure in large type, a full-width usage bar, the reset time and a footer with a status dot. Codex adds a **Reset credits** panel when your account has them (held, used in the last 30 days, next expiry); Claude and Kimi add a `CURRENT · 5H` block; Grok shows its weekly credit window in silver; Fable shows Claude's model-scoped weekly window as a 5×4 grid of Clawds, one per 5 %; on accounts without a five-hour limit (verified Ultra) it moves into the Claude page as a `FABLE · WEEKLY` block in place of the 5h one. |
 | <img src="docs/media/screens/hw-codex-pet-rocky.png" width="240" alt="Rocky, one of the Codex pets, full-size on the real panel"> | **Codex pets.** The eight ChatGPT pets (Bsod, Codex, Dewey, Fireball, Null Signal, Rocky, Seedy, Stacky) ride along in Codex's full-screen set: idle loop, wave, jump and a happy hop. Tap the splash to cycle them. Converted from the sprite sheets with `tools/convert_pet_spritesheet.py` (see `NOTICE.md`). |
-| <img src="docs/media/screens/mascot-codex.png" width="240" alt="Mascot mode pinned to Codex"> | **Mascots and mascot mode.** Clawd for Claude (Anthropic's official set), the Bsod pet for Codex, original crescent-moon and Grokbot-style ball characters for Kimi and Grok, each with idle, acts, a mountain-bike ride and two full-screen scenes. Long-press the meter to watch a provider's set full-size. |
+| <img src="docs/media/screens/mascot-codex.png" width="240" alt="Mascot mode pinned to Codex"> | **Mascots and mascot mode.** Clawd for Claude (Anthropic's official set), the Bsod pet for Codex, original crescent-moon and Grokbot-style ball characters for Kimi and Grok, each with idle, acts, a mountain-bike ride and two full-screen scenes; Z.ai gets Zig, an original lime zigzag creature (idle, a spring act and the bike). Long-press the meter to watch a provider's set full-size. |
 | <img src="docs/media/screens/parade.png" width="240" alt="Idle parade with the Codex mascot on stage"> | **The parade.** The device rotates every live provider's full-size mascot every 20 s, until you swipe back. It never starts on its own (serial `parade on`). |
 | <img src="docs/media/screens/scene-kimi-night.png" width="240" alt="Kimi night scene"> | **Draw your own.** Animations are plain text grids compiled by a small Node tool. The Codex and Kimi scenes were authored by an AI agent from a two-sentence brief. |
 | <img src="docs/media/screens/splash-claude.png" width="240" alt="Default Clawd splash"> | **Quiet by design.** No cloud, no accounts of its own: the daemon reads the tokens your CLIs already have (Claude Code, Codex, Kimi, Grok) or local logs, polls once a minute with no token spend, and pushes ~150 bytes per provider over BLE. The BOOT button doubles as a Bluetooth keyboard key for Claude Code (Space). |
@@ -84,6 +85,7 @@ per cell ([`docs/media/README.md`](docs/media/README.md)).
 | **Codex** | <img src="docs/media/animations/codex.idle.gif" width="150" alt="Codex idle"> | <img src="docs/media/animations/codex.dots.gif" width="150" alt="Codex dots bouncing"> | <img src="docs/media/animations/codex.think.gif" width="150" alt="Codex thinking"> | <img src="docs/media/animations/codex.bike.gif" width="150" alt="Codex on a mountain bike"> | <img src="docs/media/animations/codex.scene.wave.gif" width="150" alt="Codex wave scene"> | <img src="docs/media/animations/codex.scene.rain.gif" width="150" alt="Codex rain scene"> |
 | **Kimi** | <img src="docs/media/animations/kimi.idle.gif" width="150" alt="Kimi idle"> | <img src="docs/media/animations/kimi.glow.gif" width="150" alt="Kimi glow"> | <img src="docs/media/animations/kimi.sleep.gif" width="150" alt="Kimi sleeping"> | <img src="docs/media/animations/kimi.bike.gif" width="150" alt="Kimi on a mountain bike"> | <img src="docs/media/animations/kimi.scene.night.gif" width="150" alt="Kimi night scene"> | <img src="docs/media/animations/kimi.scene.orbit.gif" width="150" alt="Kimi orbit scene"> |
 | **Grok** | <img src="docs/media/animations/grok.idle.gif" width="150" alt="Grok idle"> | <img src="docs/media/animations/grok.look.gif" width="150" alt="Grok glancing and hopping"> | — | <img src="docs/media/animations/grok.bike.gif" width="150" alt="Grok on a mountain bike"> | <img src="docs/media/animations/grok.scene.stars.gif" width="150" alt="Grok stars scene"> | <img src="docs/media/animations/grok.scene.build.gif" width="150" alt="Grok build scene"> |
+| **Z.ai** | <img src="docs/media/animations/zai.idle.gif" width="150" alt="Zig, the Z.ai mascot, idle"> | <img src="docs/media/animations/zai.zip.gif" width="150" alt="Zig springing"> | — | <img src="docs/media/animations/zai.bike.gif" width="150" alt="Zig on the mountain bike"> | — | — |
 
 On the device the scenes fill the 480×480 panel:
 
@@ -128,9 +130,10 @@ PlatformIO env; shared code never changes. See
 | Provider | What must exist on the Mac |
 | --- | --- |
 | Claude Code | logged in (`claude` → `/login`): the OAuth token lives in the Keychain (service `Claude Code-credentials`) |
-| Codex CLI | at least one session so `~/.codex/sessions/` has a `rollout-*.jsonl` from the last 7 days; no credentials are read |
+| Codex CLI | signed in with ChatGPT and run once: the daemon reads the usage live with that sign-in (read-only, never refreshed); with an API-key login it needs a `rollout-*.jsonl` from the last 7 days in `~/.codex/sessions/` |
 | Kimi Code CLI | logged in once so `~/.kimi-code/credentials/` has a token file; the daemon refreshes the token itself afterwards |
 | Grok Build CLI | logged in (`grok login`) so `~/.grok/auth.json` holds a token; the daemon refreshes it afterwards the way Grok does, under Grok's own `auth.json.lock` |
+| Z.ai GLM Coding Plan | signed in to Z.ai in opencode (the daemon reads the API key opencode stores, read-only), or `zai_api_key` set in `~/.config/toknmon/config` |
 
 > **Clone location.** launchd runs the daemon from the Python inside
 > `daemon/.venv`. If the clone lives under `~/Documents`, `~/Desktop` or
@@ -210,7 +213,7 @@ The board boots on the **splash** (animations) and swipes to the **meter**
   payload and paging skips it otherwise.
 - **Mascot mode**: the provider's full-size set plays in order (Codex: idle,
   dots, think, bike, wave, rain; Kimi: idle, glow, sleep, bike, night, orbit;
-  Grok: idle, look, bike, stars, build; Claude: the official set) with the provider's name on top; tap, swipe
+  Grok: idle, look, bike, stars, build; Z.ai: idle, zip, bike; Claude: the official set) with the provider's name on top; tap, swipe
   sideways or PWR to step; swipe vertically to return.
 - **Parade**: every live provider's mascot gets 20 s on stage in turn; a
   vertical swipe ends it. It never starts on its own: the meter stays up
@@ -241,15 +244,16 @@ The board boots on the **splash** (animations) and swipes to the **meter**
 | Provider | Source | Screen |
 | --- | --- | --- |
 | **Claude Code** | `GET https://api.anthropic.com/api/oauth/usage` with the Claude Code OAuth token — one request per poll, no token spend | Current (5h) and Weekly bars, and a **Fable** view (a grid of small Clawds) when the subscription reports a model-scoped window |
-| **Codex CLI** | the newest `rate_limits` entry in `~/.codex/sessions/**/rollout-*.jsonl` (last 7 days) — local files; plus, once an hour, OpenAI's reset credits with the Codex CLI login (`codex_credits = off` disables it) | weekly usage bar, large percentage and reset time; a "Reset credits" panel when the account has reset credits (the 5h window, when a plan has one, yields to the panel) |
+| **Codex CLI** | `GET https://chatgpt.com/backend-api/wham/usage` with the Codex CLI's ChatGPT sign-in, every 5 minutes, so the meter stays current even when Codex has not run for days; plus, once an hour, OpenAI's reset credits. Fallback, and the only source for an API-key login: the newest `rate_limits` entry in `~/.codex/sessions/**/rollout-*.jsonl` (last 7 days). `codex_credits = off` keeps Codex to the local files | weekly usage bar, large percentage and reset time; a "Reset credits" panel when the account has reset credits (the 5h window, when a plan has one, yields to the panel) |
 | **Kimi Code** | `GET https://api.kimi.com/coding/v1/usages` with the token from `~/.kimi-code/credentials`; expired tokens are refreshed through `https://auth.kimi.com/api/oauth/token` and written back like the CLI does | 5h and weekly bars |
 | **Grok Build CLI** | `GET https://cli-chat-proxy.grok.com/v1/billing?format=credits` with the access token from `~/.grok/auth.json`; an expired token is refreshed through `https://auth.x.ai/oauth2/token` and written back like Grok does; when the call still fails, the newest billing line in `~/.grok/logs/unified.jsonl` if it is under 6 h old | weekly credit bar in silver with the remaining percentage (Grok has no 5h window) |
+| **Z.ai GLM Coding Plan** | `GET https://api.z.ai/api/monitor/usage/quota/limit` with your Z.ai API key (`zai_api_key` in the config, or the key opencode stores when you sign in to Z.ai; opencode's store is only read), at most every 5 minutes. The endpoint is not documented by Z.ai | Weekly and 5h bars |
 
 **Detection.** With `providers = auto` (the default) the daemon checks on every
 poll which providers are usable, locally and without network: a Claude Code
-OAuth token in the Keychain or `.credentials.json`, a `rollout-*.jsonl` under
-`~/.codex/sessions`, a credential file under `~/.kimi-code/credentials`, a
-token in `~/.grok/auth.json`. It
+OAuth token in the Keychain or `.credentials.json`, a session log (`rollout-*.jsonl`
+or the compressed `rollout-*.jsonl.zst`) under `~/.codex/sessions`, a credential file under `~/.kimi-code/credentials`, a
+token in `~/.grok/auth.json`, a Z.ai API key in the config or in opencode's credential store. It
 sends only those and logs the set whenever it changes (`Providers (auto):
 claude, codex — kimi skipped: …`). The installer prints the same report with
 instructions for anything missing, and
@@ -271,7 +275,8 @@ are documented in [`daemon/config.example`](daemon/config.example).
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `providers` | `auto` | `auto`, or a comma-separated subset of `claude, codex, kimi, grok` |
+| `providers` | `auto` | `auto`, or a comma-separated subset of `claude, codex, kimi, grok, zai` |
+| `zai_api_key` | unset | Z.ai API key for the Z.ai page; without it the daemon uses the key opencode stores when you sign in to Z.ai |
 | `device_name` | `ToknMon` | the board's Bluetooth name as set when flashing; used by the HID fallback and stale-bond repair (the legacy names `TokenMon` and `Clawdmeter` are also accepted) |
 | `chime` | `off` | `on` plays a chime on the board when the Claude 5-hour session resets |
 | `beep` | `off` | `on` beeps when a Claude Code attention alert arrives |
@@ -307,7 +312,7 @@ The firmware answers commands on the USB serial console (115200 baud), so
 every screen can be reached without touching the board:
 
 ```text
-screen usage | screen splash [claude|codex|kimi|grok]   slot 0-3   next
+screen usage | screen splash [claude|codex|kimi|grok|zai]   slot 0-5   next
 splash next|prev   swipe up|down|left|right   parade on|off
 name [text]   screenshot   buzz
 ```
@@ -331,6 +336,7 @@ The most common ones; the full list is in
 | Kimi slot stays empty | Log in once with the Kimi Code CLI; the daemon refreshes the token from then on |
 | Codex slot stays empty | Run Codex once; logs older than 7 days are ignored |
 | Grok slot stays empty | Run `grok login`: the stored sign-in was rejected (`invalid_grant`), so the daemon cannot refresh the token any more |
+| Z.ai slot stays empty | Sign in to Z.ai in opencode, or set `zai_api_key` in `~/.config/toknmon/config`; `daemon/.venv/bin/python daemon/claude_usage_daemon.py --detect` says where it looked |
 | `No /dev/cu.usbmodem* found` when flashing | Data cable, other USB-C port, or pass the port explicitly |
 
 ## Development
@@ -340,6 +346,7 @@ pio run -d firmware -e sim && (cd firmware && .pio/build/sim/program)   # deskto
 daemon/.venv/bin/python -m pytest daemon/tests -q                       # daemon tests
 node --test tools/test/ && bash tools/test/shell/test_device_name_validator.sh
 bash tools/test/shell/test_sim_sticky_view.sh                           # sticky usage view (needs the sim build)
+bash tools/test/shell/test_sim_codex_window.sh                          # Codex page with the 5h window + credits (needs the sim build)
 pio run -d firmware -e waveshare_amoled_216                             # firmware
 ```
 
@@ -397,6 +404,6 @@ assets that are **not** covered by that license and are used without one, in
 the same posture as upstream Clawdmeter (which publishes no license): the
 official Clawd mascot animations, the Claude Code logo, and the generated
 Tiempos Text and Styrene B font data, all Anthropic's property. The Codex,
-Kimi and Grok mascots are original art, not official brand assets; "Codex",
-"Kimi" and "Grok" are trademarks of their respective owners and are used only to name the
+Kimi, Grok and Z.ai mascots are original art, not official brand assets; "Codex",
+"Kimi", "Grok" and "Z.ai" are trademarks of their respective owners and are used only to name the
 monitored services. Fork and flash for personal use with that in mind.

@@ -376,6 +376,13 @@ static lv_obj_t* lbl_win_label;        // "CURRENT · 5H"
 static lv_obj_t* lbl_win_pct;          // "17%" right-aligned, accent
 static lv_obj_t* bar_win;              // second 416×12 track
 static lv_obj_t* lbl_win_reset;        // "Resets in 1h 50m" / pace line
+// Lower module C + A: the 5-hour block in its compact form over a credit row
+// (Codex on a plan with the 5-hour window that holds or used reset credits)
+static lv_obj_t* lbl_mini_title;       // "CREDITS"
+static lv_obj_t* mini_segments[CREDIT_SEGMENTS_MAX];   // as many as fit before the count
+static lv_obj_t* lbl_mini_more;        // "+N"
+static lv_obj_t* lbl_mini_count;       // "2 available", accent, right-aligned
+static lv_obj_t* lbl_mini_meta;        // "1 used · Next expires in 13d"
 // Lower module D: the Fable grid (Claude's scoped limit as Clawds)
 static lv_obj_t* grid_canvas = nullptr;
 static uint16_t* grid_buf = nullptr;   // RGB565 pixels, canvas-sized
@@ -424,12 +431,20 @@ static bool       fable_seen = false;        // a Claude payload carried the mod
 // It follows Claude in paging order and exists only while Claude's payload
 // carries that limit and the board has the dot canvas. Naming: a slot is a
 // provider's stored payload (slots[], ui_update_slot()); a view is a page of
-// the carousel. visible_view and picked_view hold view ids
-// (UI_VIEW_FABLE = PROVIDER_COUNT); view_provider() maps one to its slot.
+// the carousel. visible_view and picked_view hold view ids (ui.h): the ids
+// below UI_VIEW_FABLE are those provider slots, UI_VIEW_FABLE is Claude's,
+// and a view after it belongs to the slot one lower (UI_VIEW_ZAI →
+// PROVIDER_ZAI). view_provider() and provider_view() convert; never index
+// slots[] with a view id or show a slot index as a view.
 static const int VIEW_ORDER[UI_VIEW_COUNT] = {
-    PROVIDER_CLAUDE, UI_VIEW_FABLE, PROVIDER_CODEX, PROVIDER_KIMI, PROVIDER_GROK };
+    PROVIDER_CLAUDE, UI_VIEW_FABLE, PROVIDER_CODEX, PROVIDER_KIMI, PROVIDER_GROK, UI_VIEW_ZAI };
 
-static int view_provider(int v) { return v == UI_VIEW_FABLE ? PROVIDER_CLAUDE : v; }
+static int view_provider(int v) {
+    if (v == UI_VIEW_FABLE) return PROVIDER_CLAUDE;
+    return v > UI_VIEW_FABLE ? v - 1 : v;
+}
+// The view that shows provider slot `p` (never the Fable view).
+static int provider_view(int p) { return p >= UI_VIEW_FABLE ? p + 1 : p; }
 
 // ---- Parade ----
 // The splash parades the full-size mascots of every fresh provider. It never
@@ -462,13 +477,13 @@ static bool fable_available(void) {
 
 static bool view_fresh(int v) {
     if (v == UI_VIEW_FABLE) return fable_available() && slot_fresh(PROVIDER_CLAUDE);
-    return slot_fresh(v);
+    return slot_fresh(view_provider(v));
 }
 
 // Whether the view had data since boot (the boot stand-in ends when it does).
 static bool view_received(int v) {
     if (v == UI_VIEW_FABLE) return fable_seen;
-    return slots[v].received;
+    return slots[view_provider(v)].received;
 }
 
 static int view_pos(int v) {
@@ -841,6 +856,16 @@ static void build_idle_group(lv_obj_t* parent) {
 #define MOD_WIN_PCT_BASE   340
 #define MOD_WIN_TRACK_Y    347   // design 352 (12 px) → 22 px, same centre
 #define MOD_WIN_RESET_BASE 392
+// Compact 5h block over the credit row: the reset joins the label
+// ("5H · RESETS IN 2H 20M") so the bar, the credit row and its expiry line fit.
+#define MOD_CWIN_LABEL_BASE 320
+#define MOD_CWIN_PCT_BASE   323
+#define MOD_CWIN_TRACK_Y    330
+#define MOD_MINI_BASE       384   // CREDITS / segments / N available
+#define MOD_MINI_SEG_W      28
+#define MOD_MINI_SEG_PITCH  36    // 28 + 8
+#define MOD_MINI_GAP        14    // title → segments, segments → count
+#define MOD_MINI_META_BASE  414
 #define MOD_GRID_RESET_BASE 240  // Fable: "Resets in …" under the figure row (no bar on this page)
 #define MOD_GRID_Y         254   // Fable: the Clawd grid stands in for the track, down to the footer
 #define MOD_GRID_H         168
@@ -912,6 +937,18 @@ static void build_module(lv_obj_t* parent) {
     bar_win = make_bar(module_group, inset, MY(MOD_WIN_TRACK_Y), width, MY(MOD_TRACK_H));
     lbl_win_reset = make_label(module_group, L.mod_small_font, COL_DIM, "");
     place_text(lbl_win_reset, 32, MOD_WIN_RESET_BASE);
+
+    // C + A: credit row under the compact 5-hour block (placed by render_mini_credits())
+    lbl_mini_title = make_label(module_group, L.mod_label_font, COL_DIM, "CREDITS");
+    place_text(lbl_mini_title, 32, MOD_MINI_BASE);
+    for (int i = 0; i < CREDIT_SEGMENTS_MAX; i++) {
+        mini_segments[i] = make_box(module_group, 0, 0, MX(MOD_MINI_SEG_W), MY(MOD_SEG_H), COL_TEXT, MY(MOD_SEG_H) / 2);
+        lv_obj_add_flag(mini_segments[i], LV_OBJ_FLAG_HIDDEN);
+    }
+    lbl_mini_more = make_label(module_group, L.mod_label_font, COL_DIM, "");
+    lbl_mini_count = make_label(module_group, L.mod_reset_font, COL_TEXT, "0 available");
+    lbl_mini_meta = make_label(module_group, L.mod_small_font, COL_DIM, "");
+    place_text(lbl_mini_meta, 32, MOD_MINI_META_BASE);
 
     // D: the Fable grid canvas (PSRAM boards)
     if (GRID_AVAILABLE) {
@@ -1606,7 +1643,8 @@ void ui_init(void) {
     {
         int title_w = 0;
         const char* titles[] = { provider_name(PROVIDER_CLAUDE), provider_name(PROVIDER_CODEX),
-                                 provider_name(PROVIDER_KIMI), provider_name(PROVIDER_GROK), "Fable" };
+                                 provider_name(PROVIDER_KIMI), provider_name(PROVIDER_GROK),
+                                 provider_name(PROVIDER_ZAI), "Fable" };
         for (const char* t : titles) {
             const int w = text_w(L.mod_title_font, t);
             if (w > title_w) title_w = w;
@@ -1667,7 +1705,7 @@ static void upper_copy(const char* src, char* dst, size_t n) {
 // Title of the visible view: the provider name, or the model label on the
 // Fable view.
 static const char* view_title(int v) {
-    if (v != UI_VIEW_FABLE) return provider_name(v);
+    if (v != UI_VIEW_FABLE) return provider_name(view_provider(v));
     const char* label = slots[PROVIDER_CLAUDE].data.third_label;
     return label[0] ? label : "Fable";
 }
@@ -1746,6 +1784,32 @@ static void format_credit_expiry(int mins, char* buf, size_t len) {
     else                     snprintf(buf, len, "Next expires in %dh", (mins + 59) / 60);
 }
 
+// One credit segment: solid = held, outlined = used.
+static void style_credit_segment(lv_obj_t* c, bool lit, const ProviderTheme& th) {
+    lv_obj_set_style_bg_color(c, th.accent, 0);
+    lv_obj_set_style_bg_opa(c, lit ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_color(c, th.accent, 0);
+    lv_obj_set_style_border_opa(c, LV_OPA_70, 0);
+    lv_obj_set_style_border_width(c, lit ? 0 : 1, 0);
+}
+
+// Credit metadata line: "1 used · Next expires in 13d", "Next expires in 13d",
+// "1 used", or "None available".
+static void format_credit_meta(const UsageData* data, char* meta, size_t len) {
+    const int held = data->reset_credits < 0 ? 0 : data->reset_credits;
+    const int used = data->reset_credits_used < 0 ? 0 : data->reset_credits_used;
+    char exp[32];
+    if (held > 0) {
+        format_credit_expiry(data->reset_credits_exp_mins, exp, sizeof(exp));
+        if (used > 0) snprintf(meta, len, "%d used \xC2\xB7 %s", used, exp);
+        else          snprintf(meta, len, "%s", exp);
+    } else if (used > 0) {
+        snprintf(meta, len, "%d used", used);
+    } else {
+        snprintf(meta, len, "None available");
+    }
+}
+
 // Credit panel: "N available" in the accent, one segment per credit (solid =
 // held, outlined = used; up to six, then five plus "+N"), and the metadata
 // line "1 used · Next expires in 13d". An account with nothing held keeps the
@@ -1761,14 +1825,8 @@ static void render_credits(const UsageData* data, const ProviderTheme& th) {
 
     const int shown = total <= CREDIT_SEGMENTS_MAX ? total : CREDIT_SEGMENTS_MAX - 1;
     for (int i = 0; i < CREDIT_SEGMENTS_MAX; i++) {
-        lv_obj_t* c = credit_segments[i];
-        set_shown(c, i < shown);
-        const bool lit = (i < held);
-        lv_obj_set_style_bg_color(c, th.accent, 0);
-        lv_obj_set_style_bg_opa(c, lit ? LV_OPA_COVER : LV_OPA_TRANSP, 0);
-        lv_obj_set_style_border_color(c, th.accent, 0);
-        lv_obj_set_style_border_opa(c, LV_OPA_70, 0);
-        lv_obj_set_style_border_width(c, lit ? 0 : 1, 0);
+        set_shown(credit_segments[i], i < shown);
+        style_credit_segment(credit_segments[i], i < held, th);
     }
     if (total > CREDIT_SEGMENTS_MAX) {
         lv_label_set_text_fmt(lbl_credit_more, "+%d", total - shown);
@@ -1779,17 +1837,48 @@ static void render_credits(const UsageData* data, const ProviderTheme& th) {
         set_shown(lbl_credit_more, false);
     }
 
-    char meta[48], exp[32];
-    if (held > 0) {
-        format_credit_expiry(data->reset_credits_exp_mins, exp, sizeof(exp));
-        if (used > 0) snprintf(meta, sizeof(meta), "%d used \xC2\xB7 %s", used, exp);
-        else          snprintf(meta, sizeof(meta), "%s", exp);
-    } else if (used > 0) {
-        snprintf(meta, sizeof(meta), "%d used", used);
-    } else {
-        snprintf(meta, sizeof(meta), "None available");
-    }
+    char meta[48];
+    format_credit_meta(data, meta, sizeof(meta));
     lv_label_set_text(lbl_credit_meta, meta);
+}
+
+// Credit row under the compact 5-hour block: "CREDITS", the segments that fit
+// before the count (then one fewer plus "+N"), "N available" in the accent,
+// and the same metadata line as the panel.
+static void render_mini_credits(const UsageData* data, const ProviderTheme& th) {
+    const int held = data->reset_credits < 0 ? 0 : data->reset_credits;
+    const int used = data->reset_credits_used < 0 ? 0 : data->reset_credits_used;
+    const int total = held + used;
+    lv_label_set_text_fmt(lbl_mini_count, "%d available", held);
+    lv_obj_set_style_text_color(lbl_mini_count, th.accent, 0);
+    place_text_right(lbl_mini_count, 448, MOD_MINI_BASE);
+
+    const int seg_x0 = MX(32) + label_w(lbl_mini_title) + MX(MOD_MINI_GAP);
+    const int seg_end = MX(448) - label_w(lbl_mini_count) - MX(MOD_MINI_GAP);
+    const int pitch = MX(MOD_MINI_SEG_PITCH);
+    int slots = (seg_end - seg_x0 + (pitch - MX(MOD_MINI_SEG_W))) / pitch;
+    if (slots > CREDIT_SEGMENTS_MAX) slots = CREDIT_SEGMENTS_MAX;
+    if (slots < 0) slots = 0;
+    const int shown = total <= slots ? total : (slots > 0 ? slots - 1 : 0);
+    // Segments sit on the label's cap height (about 0.7 of the font size).
+    const int cap_h = lv_font_get_line_height(L.mod_label_font) * 7 / 12;
+    const int seg_y = MY(MOD_MINI_BASE) - cap_h / 2 - MY(MOD_SEG_H) / 2;
+    for (int i = 0; i < CREDIT_SEGMENTS_MAX; i++) {
+        lv_obj_t* c = mini_segments[i];
+        set_shown(c, i < shown);
+        lv_obj_set_pos(c, seg_x0 + i * pitch, seg_y);
+        style_credit_segment(c, i < held, th);
+    }
+    const bool more = total > shown && slots > 0;
+    if (more) {
+        lv_label_set_text_fmt(lbl_mini_more, "+%d", total - shown);
+        lv_obj_set_pos(lbl_mini_more, seg_x0 + shown * pitch, text_top(L.mod_label_font, MOD_MINI_BASE));
+    }
+    set_shown(lbl_mini_more, more);
+
+    char meta[48];
+    format_credit_meta(data, meta, sizeof(meta));
+    lv_label_set_text(lbl_mini_meta, meta);
 }
 
 // Render the visible view into the module. The main figure is the weekly
@@ -1837,21 +1926,36 @@ static void render_module(int idx, const UsageData* data, const ProviderTheme& t
     lv_label_set_text(lbl_mod_reset, buf);   // placed below, once the lower module is known
 
     // Lower module
-    enum { LOW_CREDITS, LOW_WINDOW, LOW_GRID, LOW_REMAINING } low;
-    if (fable)                                             low = LOW_GRID;
-    else if (ent)                                          low = LOW_WINDOW;
-    else if (data->has_credits)                            low = LOW_CREDITS;
-    else if ((data->has_session && data->has_weekly) || merged) low = LOW_WINDOW;
-    else                                                   low = LOW_REMAINING;
+    // A plan with both windows keeps its 5-hour block when the payload also
+    // carries reset credits: compact, over a credit row, or the plain block
+    // when nothing is held or used. The panel is for weekly-only plans.
+    enum { LOW_CREDITS, LOW_WINDOW, LOW_WINDOW_CREDITS, LOW_GRID, LOW_REMAINING } low;
+    const bool two_windows = data->has_session && data->has_weekly;
+    const bool any_credit  = data->reset_credits > 0 || data->reset_credits_used > 0;
+    if (fable)                                low = LOW_GRID;
+    else if (ent)                             low = LOW_WINDOW;
+    else if (data->has_credits && two_windows) low = any_credit ? LOW_WINDOW_CREDITS : LOW_WINDOW;
+    else if (data->has_credits)               low = LOW_CREDITS;
+    else if (two_windows || merged)           low = LOW_WINDOW;
+    else                                      low = LOW_REMAINING;
+    const bool window = (low == LOW_WINDOW || low == LOW_WINDOW_CREDITS);
+    const bool mini   = (low == LOW_WINDOW_CREDITS);
 
     set_shown(credit_panel, low == LOW_CREDITS);
     set_shown(lbl_mod_remaining, low == LOW_REMAINING);
     set_shown(lbl_mod_remaining_word, low == LOW_REMAINING);
     set_shown(module_divider, low == LOW_REMAINING || low == LOW_WINDOW);
-    set_shown(lbl_win_label, low == LOW_WINDOW);
-    set_shown(lbl_win_pct, low == LOW_WINDOW);
-    set_shown(bar_win, low == LOW_WINDOW);
+    set_shown(lbl_win_label, window);
+    set_shown(lbl_win_pct, window);
+    set_shown(bar_win, window);
     set_shown(lbl_win_reset, low == LOW_WINDOW);
+    set_shown(lbl_mini_title, mini);
+    set_shown(lbl_mini_count, mini);
+    set_shown(lbl_mini_meta, mini);
+    if (!mini) {
+        for (int i = 0; i < CREDIT_SEGMENTS_MAX; i++) set_shown(mini_segments[i], false);
+        set_shown(lbl_mini_more, false);
+    }
     set_shown(grid_canvas, low == LOW_GRID);
     // The Fable grid stands in for the track, so the reset line moves up
     // under the figure row and the grid takes the rest down to the footer.
@@ -1883,9 +1987,11 @@ static void render_module(int idx, const UsageData* data, const ProviderTheme& t
         }
         const int pct_i = pct_round(pct);
         lv_label_set_text(lbl_win_label, win_label);
+        place_text(lbl_win_label, 32, MOD_WIN_LABEL_BASE);
         lv_label_set_text_fmt(lbl_win_pct, "%d%%", pct_i);
         lv_obj_set_style_text_color(lbl_win_pct, th.accent, 0);
         place_text_right(lbl_win_pct, 448, MOD_WIN_PCT_BASE);
+        lv_obj_set_y(bar_win, MY(MOD_WIN_TRACK_Y));
         lv_bar_set_value(bar_win, pct_i, LV_ANIM_ON);
         lv_obj_set_style_bg_color(bar_win, th.accent, LV_PART_INDICATOR);
         if (ent) {
@@ -1901,6 +2007,25 @@ static void render_module(int idx, const UsageData* data, const ProviderTheme& t
             lv_label_set_text(lbl_win_reset, buf);
             lv_obj_set_style_text_color(lbl_win_reset, COL_DIM, 0);
         }
+        break;
+    }
+    case LOW_WINDOW_CREDITS: {
+        // Compact 5-hour block: the reset rides in the label, the block moves
+        // up, and the credit row takes the room of the reset line and rule.
+        char reset[40], upper[40], win_label[56];
+        format_reset_time(data->session_reset_mins, reset, sizeof(reset));
+        upper_copy(reset, upper, sizeof(upper));
+        snprintf(win_label, sizeof(win_label), "5H \xC2\xB7 %s", upper);
+        const int pct_i = pct_round(data->session_pct);
+        lv_label_set_text(lbl_win_label, win_label);
+        place_text(lbl_win_label, 32, MOD_CWIN_LABEL_BASE);
+        lv_label_set_text_fmt(lbl_win_pct, "%d%%", pct_i);
+        lv_obj_set_style_text_color(lbl_win_pct, th.accent, 0);
+        place_text_right(lbl_win_pct, 448, MOD_CWIN_PCT_BASE);
+        lv_obj_set_y(bar_win, MY(MOD_CWIN_TRACK_Y));
+        lv_bar_set_value(bar_win, pct_i, LV_ANIM_ON);
+        lv_obj_set_style_bg_color(bar_win, th.accent, LV_PART_INDICATOR);
+        render_mini_credits(data, th);
         break;
     }
     case LOW_GRID: {
@@ -2047,7 +2172,7 @@ void ui_update_slot(int idx, const UsageData* data) {
     if (view_provider(want) == idx && view_fresh(want)) {
         show_view(want);
     } else if (!view_received(want) && (first || !view_fresh(visible_view))) {
-        show_view(idx);
+        show_view(provider_view(idx));
     } else if (view_provider(visible_view) == idx) {
         show_view(visible_view);
     }

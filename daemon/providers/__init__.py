@@ -11,10 +11,10 @@ so its registry entry is a token-less stub that the main module replaces.
 
 Payload contract (see :mod:`.base`): bars map to ``s/sr``, ``w/wr``, ``f/fr``
 by label, and a bar a provider does not have is simply absent from the payload.
-Providers that need daemon config (Kimi's ``kimi_token_url``) read it through
-``kimi.read_config``, which the main module points at ``read_config_value``.
+Providers that need daemon config (Kimi's ``kimi_token_url``, Z.ai's
+``zai_api_key``) read it through ``kimi.read_config`` / ``zai.read_config``, which the main module points at ``read_config_value``.
 
-Registry order (claude, codex, kimi, grok) is the ``auto`` polling order and
+Registry order (claude, codex, kimi, grok, zai) is the ``auto`` polling order and
 the order of ``--detect`` output.
 
 Detection (``providers = auto``, the default): :func:`detect` answers "is this
@@ -30,7 +30,7 @@ from .base import (  # noqa: F401  (re-exported)
     Bar, DetectResult, ProviderResult, clamp_pct, iso_to_epoch, minutes_until, to_payload,
     window_bar,
 )
-from . import claude, codex, grok, kimi
+from . import claude, codex, grok, kimi, zai
 
 
 class _Auto:
@@ -48,6 +48,7 @@ PROVIDERS: dict[str, Callable] = {
     "codex": codex.poll,
     "kimi": kimi.poll,
     "grok": grok.poll,
+    "zai": zai.poll,
 }
 
 # Same keys as PROVIDERS; each returns a DetectResult without touching the
@@ -57,6 +58,7 @@ DETECTORS: dict[str, Callable[[], DetectResult]] = {
     "codex": codex.detect,
     "kimi": kimi.detect,
     "grok": grok.detect,
+    "zai": zai.detect,
 }
 
 

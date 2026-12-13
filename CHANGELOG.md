@@ -11,6 +11,20 @@ H0–H14); the entries below summarize them.
 
 ### Added
 
+- **Z.ai GLM Coding Plan provider**: a fifth page for the plan's five-hour
+  and weekly limits. The daemon asks Z.ai's quota endpoint
+  (`https://api.z.ai/api/monitor/usage/quota/limit`, not documented by Z.ai)
+  at most every 5 minutes with your API key: `zai_api_key` in the config, or
+  the key opencode stores when you sign in to Z.ai (opencode's database is
+  only read, never written or locked). `zai_usage_url` selects another host
+  (HTTPS only). With `providers = auto` it turns on by itself when a key is
+  found and stays off otherwise. On the board Z.ai is the last page of the
+  carousel (`slot 5`), in lime, with Zig, an original zigzag mascot (corner
+  icon, idle, a spring act and the bike in mascot mode and the parade).
+  Nothing moves for the other providers: their pages, their order and the
+  page you had picked stay as they were, and a board with an older firmware
+  simply ignores the Z.ai payload until it is reflashed.
+- Simulator: `SIM_NEXT=<n>` pages the usage carousel headlessly.
 - README showreel: a 12-second animated preview (`docs/media/showreel-preview.webp`)
   linking to the full 48-second showreel with its soundtrack, attached to the
   v1.1.0 release in landscape and vertical cuts.
@@ -33,6 +47,24 @@ H0–H14); the entries below summarize them.
   carried an empty `s: 0, sr: 0` window that the board drew as a `CURRENT · 5H`
   block at 0 %; `s`/`sr` (and `w`/`wr`) are now omitted when the account has
   no such window.
+- Codex: the meter no longer disappears when the Codex CLI has written no
+  fresh session log. Current Codex releases compress finished sessions to
+  `rollout-*.jsonl.zst` and an idle account writes none, so after a week the
+  daemon sent `ok: false` and the board dropped Codex. With a ChatGPT sign-in
+  the daemon now reads the rate limits from `wham/usage` every 5 minutes (the
+  endpoint the reset credits already used). Uncompressed `rollout-*.jsonl`
+  logs from the last 7 days stay the fallback and cover API-key logins, the
+  newer source wins, and `codex_credits = off` still keeps Codex off the
+  network. `providers = auto` also detects an install whose session logs are
+  all compressed.
+- Codex: plans with the five-hour limit get their five-hour window back. The
+  `RESET CREDITS` panel took the lower block whenever the payload carried
+  reset credits, which is every ChatGPT sign-in, so the page showed the weekly
+  figure only. With both windows the page now keeps a compact five-hour block
+  (`5H · RESETS IN 2H 20M`, figure and bar) over a credit row: `CREDITS`,
+  the segments, "N available" and the line "1 used · Next expires in 13d".
+  With nothing held or used it is the plain `CURRENT · 5H` block. Weekly-only
+  plans keep the panel.
 
 - **macOS daemon dying after `brew upgrade`**: `install-mac.sh` took the
   first `python3.13` on `PATH`, which can be a virtualenv (PlatformIO's penv

@@ -19,6 +19,7 @@ from daemon.providers import (
     parse_providers_setting, resolve_providers,
 )
 from daemon.providers import claude as claude_provider
+from daemon.providers import zai as zai_provider
 import daemon.claude_usage_daemon as mod
 
 
@@ -69,6 +70,18 @@ def test_detect_codex_needs_a_rollout_log_of_any_age(tmp_path, monkeypatch):
     res = detect("codex")
     assert res.available is True
     assert "rollout" not in res.reason or "found" in res.reason.lower()
+
+
+def test_detect_codex_accepts_compressed_rollout_logs(tmp_path, monkeypatch):
+    """Current Codex releases compress finished sessions to
+    ``rollout-*.jsonl.zst``; an install with only those is still detected."""
+    home = _codex_home(tmp_path, monkeypatch)
+    log = home / "sessions" / "2026" / "11" / "05" / "rollout-a.jsonl.zst"
+    log.parent.mkdir(parents=True)
+    log.write_bytes(b"\x28\xb5\x2f\xfd")
+    res = detect("codex")
+    assert res.available is True
+    assert "found" in res.reason.lower()
 
 
 def test_detect_kimi_accepts_an_expired_credential_file(tmp_path, monkeypatch):
@@ -133,7 +146,7 @@ def test_detect_grok_needs_an_auth_entry_with_a_key(tmp_path, monkeypatch):
 
 
 def test_detectors_cover_the_registry():
-    assert set(DETECTORS) == set(PROVIDERS) == {"claude", "codex", "kimi", "grok"}
+    assert set(DETECTORS) == set(PROVIDERS) == {"claude", "codex", "kimi", "grok", "zai"}
 
 
 # --- config parsing --------------------------------------------------------
@@ -159,9 +172,10 @@ def test_parse_providers_fully_unknown_falls_back_to_auto():
 # --- resolution ------------------------------------------------------------
 
 def _fake_detect(monkeypatch, available: dict[str, bool]):
-    """Fake detectors for ``available``; Grok defaults to unavailable so tests
-    written for three providers never read the real ``~/.grok``."""
-    available = {"grok": False, **available}
+    """Fake detectors for ``available``; Grok and Z.ai default to unavailable so
+    tests written for three providers never read the real ``~/.grok`` or
+    opencode's credential store."""
+    available = {"grok": False, "zai": False, **available}
     for pid, ok in available.items():
         reason = f"{pid} ok" if ok else f"{pid.title()} CLI not found: fake reason."
         monkeypatch.setitem(DETECTORS, pid, lambda ok=ok, reason=reason: DetectResult(ok, reason))
@@ -171,7 +185,7 @@ def test_resolve_auto_keeps_registry_order_and_reports_skipped(monkeypatch):
     _fake_detect(monkeypatch, {"claude": True, "codex": True, "kimi": False})
     chosen, skipped = resolve_providers(AUTO)
     assert chosen == ["claude", "codex"]
-    assert list(skipped) == ["kimi", "grok"] and "fake reason" in skipped["kimi"]
+    assert list(skipped) == ["kimi", "grok", "zai"] and "fake reason" in skipped["kimi"]
 
 
 def test_resolve_explicit_list_ignores_detection(monkeypatch):
@@ -182,7 +196,7 @@ def test_resolve_explicit_list_ignores_detection(monkeypatch):
 def test_resolve_auto_with_nothing_available_is_empty(monkeypatch):
     _fake_detect(monkeypatch, {"claude": False, "codex": False, "kimi": False})
     chosen, skipped = resolve_providers(AUTO)
-    assert chosen == [] and set(skipped) == {"claude", "codex", "kimi", "grok"}
+    assert chosen == [] and set(skipped) == {"claude", "codex", "kimi", "grok", "zai"}
 
 
 def test_read_providers_auto_logs_only_when_the_set_changes(tmp_path, monkeypatch):
@@ -197,8 +211,8 @@ def test_read_providers_auto_logs_only_when_the_set_changes(tmp_path, monkeypatc
     assert logged[0].startswith("Providers (auto): claude, codex")
     assert "kimi skipped: Kimi CLI not found: fake reason." in logged[0]
 
-    _fake_detect(monkeypatch, {"kimi": True, "grok": True})
-    assert mod.read_providers() == ["claude", "codex", "kimi", "grok"]
+    _fake_detect(monkeypatch, {"kimi": True, "grok": True, "zai": True})
+    assert mod.read_providers() == ["claude", "codex", "kimi", "grok", "zai"]
     assert len(logged) == 2 and "skipped" not in logged[1]
 
 
@@ -269,6 +283,7 @@ def test_detection_lines_format(monkeypatch):
         "codex: available",
         "kimi: unavailable — Kimi CLI not found: fake reason.",
         "grok: unavailable — Grok CLI not found: fake reason.",
+        "zai: unavailable — Zai CLI not found: fake reason.",
     ]
 
 
@@ -279,4 +294,19 @@ def test_print_detection_writes_one_line_per_provider(monkeypatch, capsys):
     assert rc == 0
     assert out == ["claude: unavailable — Claude CLI not found: fake reason.",
                    "codex: available", "kimi: available",
-                   "grok: unavailable — Grok CLI not found: fake reason."]
+                   "grok: unavailable — Grok CLI not found: fake reason.",
+                   "zai: unavailable — Zai CLI not found: fake reason."]
+
+
+def test_auto_without_a_zai_key_resolves_as_before(tmp_path, monkeypatch):
+    """No config key and no opencode store: Z.ai is skipped with a reason that
+    says how to enable it, and the other providers' order is untouched."""
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setenv("XDG_DATA_HOME", str(tmp_path / "data"))
+    monkeypatch.setattr(zai_provider, "read_config", lambda key: None)
+    _fake_detect(monkeypatch, {"claude": True, "codex": True, "kimi": True, "grok": True})
+    monkeypatch.setitem(DETECTORS, "zai", zai_provider.detect)
+    chosen, skipped = resolve_providers(AUTO)
+    assert chosen == ["claude", "codex", "kimi", "grok"]
+    assert list(skipped) == ["zai"]
+    assert "zai_api_key" in skipped["zai"] and "opencode" in skipped["zai"]
