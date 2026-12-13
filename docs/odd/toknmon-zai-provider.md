@@ -31,7 +31,7 @@ Objective: the meter shows the Z.ai coding plan's five-hour and weekly usage on 
 | T4 | S5 final art after the user's pick: `zai.icon`, `zai.idle`, `zai.zip`, `zai.bike` | inline | done | `f108cfc` |
 | T5 | S6 docs and CHANGELOG (shared files: the parent writes them) | inline | done | `f108cfc` |
 | T6 | independent verification (Risk items 1 saved pick, 2 API key handling, 3 view numbers and payload, 5 installer) | one verifier at the feature's end | done: one finding (L6), corrected; recheck in L6 | see L6 |
-| T7 | install on the user's Mac, board check, publish | inline, each step on the user's go | install and board check done (L8, L9); publish waits for the user's go | — |
+| T7 | install on the user's Mac, board check, publish | inline, each step on the user's go | install and board check done (L8, L9); publish authorized (L10) | — |
 
 ## Log
 
@@ -56,3 +56,4 @@ Objective: the meter shows the Z.ai coding plan's five-hour and weekly usage on 
   - NOT verified: the panel itself. After the flash the board's USB serial port was no longer enumerated on the Mac (not in `ioreg`, no boot loop in 35 s of sampling) although Bluetooth kept working, so no screenshot and no serial paging were possible. Needs the cable re-plugged, or the user's eyes on the panel.
 - **L9** (2026-12-12, user, verbatim): "ya lo reconecte y también vi el device y se ve bien". Board check on the Waveshare 2.16 with live data, over USB after the re-plug: captures of `usage:zai` (1 % weekly, `CURRENT · 5H` 1 %, lime, Zig in the corner), `splash:zai` (Zig with the label) and the Claude, Codex, Kimi and Grok pages, all as expected; serial paging `slot 3` → `next` shows view 5 → `next` shows view 0; `slot 4` is refused as before on this account (Fable merged into Claude), `slot 6` answers `err slot must be 0-5`. The board was left on Claude. `docs/media/screens/hw-zai.png` is the hardware capture.
 
+- **L10** (2026-12-13, user, verbatim): "si publica todo para que pueda quedar el repositorio actualizado". T7, publish: push of `feat/zai-provider`, pull request to `main`, merge once CI is green. The install clone goes back to `main` after the merge.
