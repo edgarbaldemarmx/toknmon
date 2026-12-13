@@ -16,8 +16,8 @@ APP_NAME = "ToknMon"
 DEFAULT_DEVICE_NAME = "ToknMon"
 DEVICE_NAME_MAX_LEN = 18
 # Registry order of the daemon's providers (also the menu order).
-PROVIDERS = ("claude", "codex", "kimi", "grok")
-PROVIDER_NAMES = {"claude": "Claude", "codex": "Codex", "kimi": "Kimi", "grok": "Grok"}
+PROVIDERS = ("claude", "codex", "kimi", "grok", "zai")
+PROVIDER_NAMES = {"claude": "Claude", "codex": "Codex", "kimi": "Kimi", "grok": "Grok", "zai": "Z.ai"}
 # status.json older than this means the daemon stopped writing: show offline.
 STALE_AFTER = 180
 SEP = " · "

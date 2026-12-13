@@ -54,6 +54,9 @@
 #                       ~/.kimi-code/credentials (an expired token is fine)
 #              grok   = an entry with a "key" in ${GROK_HOME:-~/.grok}/auth.json
 #                       (an expired token is fine)
+#              zai    = a zai_api_key in this config, or a Z.ai API key stored by
+#                       opencode (${XDG_DATA_HOME:-~/.local/share}/opencode/
+#                       opencode.db, or the older auth.json next to it)
 #            When only Claude is detected the payload is identical to older
 #            daemons (no provider tag); when nothing is detected the device
 #            stays on the splash screen.
@@ -73,8 +76,12 @@
 #            logged in logs/unified.jsonl is used if it is newer than 6 h.
 #            Weekly only, there is no 5-hour window; override the API with
 #            GROK_CLI_CHAT_PROXY_BASE_URL, https:// only)
+#   zai    = Z.ai GLM Coding Plan (5-hour and weekly usage from the plan's
+#            quota endpoint, asked at most every 5 minutes; the key comes from
+#            zai_api_key below or from opencode's own sign-in; override the
+#            host with zai_usage_url)
 # providers = auto
-# providers = claude, codex, kimi, grok
+# providers = claude, codex, kimi, grok, zai
 
 # Codex network calls: live usage and reset credits. With the Codex CLI's own
 # ChatGPT sign-in from ${CODEX_HOME:-~/.codex}/auth.json (read-only, never
@@ -96,6 +103,17 @@
 # only). Default: the token_endpoint discovered from the oidc_issuer in
 # ${GROK_HOME:-~/.grok}/auth.json (currently https://auth.x.ai/oauth2/token).
 # grok_token_url = https://auth.x.ai/oauth2/token
+
+# Z.ai API key for the usage meter. Optional: without it the daemon looks for the
+# key opencode stores when you sign in to Z.ai (see "zai" under providers).
+# Printable ASCII, no spaces. Sent only to the usage URL below.
+# zai_api_key = <your Z.ai API key>
+
+# Z.ai usage endpoint (HTTPS only). Default:
+# https://api.z.ai/api/monitor/usage/quota/limit. For the mainland-China host use
+# https://open.bigmodel.cn/api/monitor/usage/quota/limit; the daemon never
+# switches hosts by itself.
+# zai_usage_url = https://api.z.ai/api/monitor/usage/quota/limit
 
 # Seconds between Anthropic API polls (Linux daemon). Default 60. Minimum 10.
 # The firmware marks data older than 90s as stale and only updates its "resets

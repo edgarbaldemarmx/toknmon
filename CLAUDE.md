@@ -2,13 +2,13 @@
 
 **ToknMon** is a desk-side usage monitor for AI coding assistants: an ESP32-S3
 board with a small AMOLED shows the rate-limit windows of Claude Code, OpenAI
-Codex CLI, Kimi Code and Grok Build CLI side by side (carousel, per-provider mascots and
+Codex CLI, Kimi Code, Grok Build CLI and the Z.ai GLM Coding Plan side by side (carousel, per-provider mascots and
 scenes), fed over BLE by a host daemon running on a Mac. It derives from
 [Clawdmeter](https://github.com/HermannBjorgvin/Clawdmeter) by Hermann
 Bjorgvin (single-provider Claude monitor); the firmware architecture, board
 ports and the hardware notes below are inherited from it and credited to that
 project. ToknMon adds multi-provider polling, a configurable BLE device name,
-hand-drawn Codex/Kimi/Grok mascots, mascot mode, the parade and gesture navigation
+hand-drawn Codex/Kimi/Grok/Z.ai mascots, mascot mode, the parade and gesture navigation
 (design log per milestone in `docs/odd/`). Only the Waveshare ESP32-S3
 Touch AMOLED 2.16 is verified with ToknMon; the other ports build but are
 untested since the fork.
@@ -35,7 +35,7 @@ Plus one non-hardware target: `boards/sim/` — **native desktop simulator** (SD
 
 The shared code calls a small HAL (`firmware/src/hal/`) that each board implements: display, touch, input, power, IMU. Optional features are guarded by `BoardCaps` (runtime) and `BOARD_HAS_*` (compile-time) rather than `#ifdef BOARD_*`.
 
-Connects to a host daemon over BLE; the daemon polls each enabled provider (Claude usage endpoint, Codex usage endpoint with a session-log fallback, Kimi usage API, Grok billing endpoint with a log fallback) and pushes one JSON payload per provider. This file is for future Claude Code sessions to bootstrap quickly. Read this first.
+Connects to a host daemon over BLE; the daemon polls each enabled provider (Claude usage endpoint, Codex usage endpoint with a session-log fallback, Kimi usage API, Grok billing endpoint with a log fallback, Z.ai quota endpoint) and pushes one JSON payload per provider. This file is for future Claude Code sessions to bootstrap quickly. Read this first.
 
 ## Hardware (critical pins)
 
@@ -259,7 +259,7 @@ the converter prefers them over the antialiased GIF rescales.
 
 ### Custom animations (grid pipeline)
 
-Hand-authored art (the Codex, Kimi and Grok corner mascots) lives as text grids in
+Hand-authored art (the Codex, Kimi, Grok and Z.ai corner mascots) lives as text grids in
 `assets/animations/<provider>.<role>.txt` and compiles into
 `firmware/src/custom_animations.h` (generated, do not hand-edit):
 
@@ -309,9 +309,14 @@ refuses (and logs once) any frame that would not fit.
 ### Usage carousel and the Fable view (H10)
 
 The usage view pages *views*, not providers (`VIEW_ORDER` in `ui.cpp`:
-Claude, Fable, Codex, Kimi, Grok; `UI_VIEW_FABLE = PROVIDER_COUNT` in
-`ui.h`). It never moves on its own: tap, horizontal swipe and serial
-`next` / `slot 0-4` pick a view, which `pick_view()` stores in NVS
+Claude, Fable, Codex, Kimi, Grok, Z.ai). View ids are fixed in `ui.h`
+because the NVS pick, serial `slot N` and `SIM_SLOT` carry them: 0-3 are the
+first four provider slots, `UI_VIEW_FABLE = 4`, `UI_VIEW_ZAI = 5` (provider
+slot 4); `view_provider()` / `provider_view()` in `ui.cpp` convert, so never
+index `slots[]` with a view id. A provider added later takes the next free
+view id and never renumbers an existing one
+(`tools/test/shell/test_sim_zai_view.sh`). It never moves on its own: tap, horizontal swipe and serial
+`next` / `slot 0-5` pick a view, which `pick_view()` stores in NVS
 (`clawdmeter` / `slot`) and `ui_init()` restores; a picked view that goes
 stale or reports `ok:false` stays on screen with its last values. At boot,
 until the picked view has data, the first view with data stands in. The
@@ -324,7 +329,7 @@ the weekly window and the limit but no `s` (verified Ultra accounts have no
 five-hour limit) is `fable_merged()`: the Claude view draws the limit as a
 `FABLE · WEEKLY` block in the 5h block's place (module layout on every board),
 the Fable view is not offered, and a picked Fable view shows Claude while the
-pick stays in NVS for when the window returns. `SIM_SLOT=0-4` seeds the pick
+pick stays in NVS for when the window returns. `SIM_SLOT=0-5` seeds the pick
 in the simulator; `firmware/sim/no-session.jsonl` is the gallery data without
 the five-hour window.
 
@@ -334,12 +339,12 @@ Usage pages, the app center and Focus follow the user's design package
 (`docs/odd/toknmon-h14-ui-redesign.md`, L9–L17): tokens in `theme.h`
 (`UI_BG 0x0B0F14`, `UI_SURFACE`, `UI_DIVIDER`, `UI_TRACK`, `UI_TEXT`,
 `UI_MUTED`; accents Claude terracotta, Codex monochrome, Kimi pastel blue,
-Grok silver, Focus amber), Inter faces (`docs/fonts.md`), and one usage
+Grok silver, Z.ai lime, Focus amber), Inter faces (`docs/fonts.md`), and one usage
 module in `ui.cpp` (`MOD_*` constants in 480-px design coordinates scaled by
 `L.sx/L.sy`, text placed by baseline through `text_top()`): header (title,
 corner mascot, clock, provider label, battery, rule), figure row (80 px value,
 `%`, inline `WEEKLY USAGE`, `used`), 22 px bar, reset line, then the credit
-panel (Codex), the `CURRENT · 5H` block (Claude, Kimi), the remaining line
+panel (Codex), the `CURRENT · 5H` block (Claude, Kimi, Z.ai), the remaining line
 (Grok) or the Clawd grid (Fable), and a footer dot + status verb. Codex on a
 plan with the five-hour window and reset credits held or used gets both
 (`LOW_WINDOW_CREDITS`): a compact 5h block with the reset in its label over a
@@ -352,7 +357,7 @@ grids of H5/H10 are gone; the splash keeps pure black.
 The default splash is Claude's (rate groups, PWR walks the whole catalog).
 `splash_set_provider(slot)` pins it to one provider's play-list instead
 (`PROVIDER_SETS` in `splash.cpp`: Codex = idle, dots, think, bike; Kimi =
-idle, glow, sleep, bike; Grok = idle, look, bike): entries play in order (intro → loop for
+idle, glow, sleep, bike; Grok = idle, look, bike; Z.ai = idle, zip, bike): entries play in order (intro → loop for
 `SCENE_LOOP_MS` → outro → next), PWR advances within the list, the rate pick
 is a no-op, and a `styrene_20` label in the provider accent names the
 provider top-center. Claude or `-1` restores the default — the boot path
@@ -406,7 +411,7 @@ multi-provider scenario via `SIM_SCENARIO`).
 
 ## Daemon / host side
 
-**macOS (the ToknMon daemon):** `daemon/claude_usage_daemon.py` (Python, bleak/CoreBluetooth) with one module per provider under `daemon/providers/` (`claude.py` OAuth usage endpoint, `codex.py` ChatGPT `wham/usage` with Codex's own sign-in every 5 min, local session logs as the fallback, `kimi.py` usage API with token refresh, `grok.py` billing endpoint with Grok's token, refreshed under Grok's own `auth.json.lock` when expired, and a `~/.grok/logs/unified.jsonl` fallback under 6 h old). `install-mac.sh` creates `daemon/.venv` from `daemon/requirements-macos.txt`, renders `daemon/com.toknmon.daemon.plist` into `~/Library/LaunchAgents/com.toknmon.daemon.plist` (logs: `~/Library/Logs/toknmon.{out,err}.log`) and walks the config prompts; `--yes --no-prime [--providers a,b] [--device-name N]` runs it non-interactively. Config: `~/.config/toknmon/config` (keys in `daemon/config.example`, re-read every poll). On first start the daemon copies a Clawdmeter-era `~/.config/claude-usage-monitor/{config,ble-address}` into the new dir (`migrate_legacy_config()`, never deletes) and the installer boots out the legacy `com.user.claude-usage-daemon` agent, parking its plist under `~/.config/toknmon/legacy/`. Tests: `daemon/.venv/bin/python -m pytest daemon/tests -q`. The daemon finds the board by service UUID; `device_name` (default `ToknMon`, legacy `TokenMon`/`Clawdmeter` always accepted) only matters for the HID fallback and the stale-bond repair via `blueutil`. The attention-card hook (`daemon/attention-hook.sh`) still drops its flags in `~/.config/claude-usage-monitor` and the daemon reads them there.
+**macOS (the ToknMon daemon):** `daemon/claude_usage_daemon.py` (Python, bleak/CoreBluetooth) with one module per provider under `daemon/providers/` (`claude.py` OAuth usage endpoint, `codex.py` ChatGPT `wham/usage` with Codex's own sign-in every 5 min, local session logs as the fallback, `kimi.py` usage API with token refresh, `grok.py` billing endpoint with Grok's token, refreshed under Grok's own `auth.json.lock` when expired, and a `~/.grok/logs/unified.jsonl` fallback under 6 h old, `zai.py` Z.ai's quota endpoint every 5 min with the API key from `zai_api_key` or from opencode's credential database, which it only reads). `install-mac.sh` creates `daemon/.venv` from `daemon/requirements-macos.txt`, renders `daemon/com.toknmon.daemon.plist` into `~/Library/LaunchAgents/com.toknmon.daemon.plist` (logs: `~/Library/Logs/toknmon.{out,err}.log`) and walks the config prompts; `--yes --no-prime [--providers a,b] [--device-name N]` runs it non-interactively. Config: `~/.config/toknmon/config` (keys in `daemon/config.example`, re-read every poll). On first start the daemon copies a Clawdmeter-era `~/.config/claude-usage-monitor/{config,ble-address}` into the new dir (`migrate_legacy_config()`, never deletes) and the installer boots out the legacy `com.user.claude-usage-daemon` agent, parking its plist under `~/.config/toknmon/legacy/`. Tests: `daemon/.venv/bin/python -m pytest daemon/tests -q`. The daemon finds the board by service UUID; `device_name` (default `ToknMon`, legacy `TokenMon`/`Clawdmeter` always accepted) only matters for the HID fallback and the stale-bond repair via `blueutil`. The attention-card hook (`daemon/attention-hook.sh`) still drops its flags in `~/.config/claude-usage-monitor` and the daemon reads them there.
 
 **Linux (inherited from Clawdmeter, Claude-only, untested with ToknMon):** Bash daemon (`daemon/claude-usage-daemon.sh`) reads OAuth token, polls Anthropic API, sends JSON over BLE GATT. Run with `systemctl --user start claude-usage-daemon`. The unit file's `ExecStart` is the absolute path to the script — repoint it when switching between the worktree and the main checkout. Windows (`daemon/*_windows.py`, `install-windows.ps1`) is in the same inherited state.
 

@@ -1,8 +1,8 @@
 #!/bin/bash
 # Take a screenshot from the Waveshare AMOLED display via LVGL snapshot.
 # Usage: ./screenshot.sh [output.png] [port] [--screen <name>]
-#   <name>: usage | usage:claude | usage:codex | usage:kimi | usage:grok | usage:fable
-#           splash | splash:claude | splash:codex | splash:kimi | splash:grok
+#   <name>: usage | usage:claude | usage:codex | usage:kimi | usage:grok | usage:fable | usage:zai
+#           splash | splash:claude | splash:codex | splash:kimi | splash:grok | splash:zai
 # Default port: /dev/cu.usbmodem101 on macOS, /dev/ttyACM0 on Linux.
 # --screen sends the firmware's `screen <name>` serial command first, waits
 # 300 ms for the redraw, then captures — no button press needed.
@@ -25,15 +25,16 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --screen)
             case "$2" in
-                usage|splash|splash:claude|splash:codex|splash:kimi|splash:grok)
+                usage|splash|splash:claude|splash:codex|splash:kimi|splash:grok|splash:zai)
                     SCREEN="${2/:/ }" ;;
                 usage:claude) SCREEN="usage"; SLOT=0 ;;
                 usage:codex)  SCREEN="usage"; SLOT=1 ;;
                 usage:kimi)   SCREEN="usage"; SLOT=2 ;;
                 usage:grok)   SCREEN="usage"; SLOT=3 ;;
                 usage:fable)  SCREEN="usage"; SLOT=4 ;;
+                usage:zai)    SCREEN="usage"; SLOT=5 ;;
                 *)
-                    echo "Usage: --screen usage|usage:claude|usage:codex|usage:kimi|usage:grok|usage:fable|splash|splash:claude|splash:codex|splash:kimi|splash:grok" >&2
+                    echo "Usage: --screen usage|usage:claude|usage:codex|usage:kimi|usage:grok|usage:fable|usage:zai|splash|splash:claude|splash:codex|splash:kimi|splash:grok|splash:zai" >&2
                     exit 2 ;;
             esac
             shift 2 ;;

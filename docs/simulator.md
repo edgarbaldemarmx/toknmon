@@ -57,7 +57,7 @@ daemon payload plus two optional keys:
 Lines starting with `#` are comments. Every other line is one daemon payload
 exactly as the host daemon would write it over BLE: the quota fields (`s`,
 `sr`, `w`, `wr`, `st`, `ok`, `t`, `tf`, …) plus `p` for the provider
-(`claude` when absent, `codex`, `kimi`, `grok`) so multi-provider scenarios can fill
+(`claude` when absent, `codex`, `kimi`, `grok`, `zai`) so multi-provider scenarios can fill
 several carousel slots. The sim's `ble_sim.cpp` hands each line to the same
 JSON parser the firmware uses on hardware; there is no separate session
 channel.
@@ -72,9 +72,10 @@ a small built-in state list is used.
 | `SIM_SCENARIO=<path>` | scenario file to play instead of `sim/scenario.jsonl` |
 | `SIM_AUTOSHOT_MS=<ms>` | headless hook: save a screenshot after `<ms>` and exit |
 | `SIM_AUTOSHOT_PATH=<file>` | where the autoshot BMP goes (default `sim-autoshot.bmp`) |
-| `SIM_SPLASH_PROVIDER=claude\|codex\|kimi\|grok` | open mascot mode for that provider once the first payloads land (same as serial `screen splash <p>`) |
+| `SIM_SPLASH_PROVIDER=claude\|codex\|kimi\|grok\|zai` | open mascot mode for that provider once the first payloads land (same as serial `screen splash <p>`) |
 | `SIM_PARADE=1` | start the ambient parade once a fresh slot exists (same as serial `parade on`); pair it with a multi-provider scenario |
-| `SIM_SLOT=0-4` | start with that usage view picked (0 Claude, 1 Codex, 2 Kimi, 3 Grok, 4 Fable), as if the user had swiped to it before a reboot; the carousel never moves on its own |
+| `SIM_SLOT=0-5` | start with that usage view picked (0 Claude, 1 Codex, 2 Kimi, 3 Grok, 4 Fable, 5 Z.ai), as if the user had swiped to it before a reboot; the carousel never moves on its own |
+| `SIM_NEXT=<n>` | page the usage carousel `<n>` times, one step every 300 ms from 2 s on (same as serial `next`) |
 | `SIM_SCREEN=apps\|focus` | open the app center / Focus once the first payloads land (same as serial `screen apps\|focus`) |
 | `SIM_FOCUS=start\|paused\|done` | with `SIM_SCREEN=focus`: start a block (`focus start`), start and pause one (`focus pause`), or start one and finish it at once (`focus finish`), to capture the running / paused / done states |
 | `SIM_NO_BATTERY=1` | start in "USB power only" mode (plug-zap icon) |
@@ -95,7 +96,10 @@ or with `SIM_SLOT` / `SIM_SPLASH_PROVIDER` / `SIM_PARADE` / `SIM_SCREEN` /
 `*.bmp` and `sim-autoshot*` are git-ignored; `tools/make_gallery.sh` uses
 these hooks to regenerate the screenshots under `docs/media/`, and
 `tools/test/shell/test_sim_codex_window.sh` compares captures of the Codex page
-(`sim/codex-5h.jsonl`), and
+(`sim/codex-5h.jsonl`),
+`tools/test/shell/test_sim_zai_view.sh` does the same for the Z.ai page
+(`sim/zai.jsonl`: the gallery data plus a Z.ai payload) and checks with
+`SIM_NEXT` that the older views keep their numbers, pages and paging order, and
 `tools/test/shell/test_sim_sticky_view.sh` uses `SIM_SLOT` with the serial log
 (`UI: restored picked view N`, `UI: showing view N`) to check that the usage
 view stays where the user left it.

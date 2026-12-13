@@ -6,7 +6,7 @@ corner mascots:
 | Catalog | Source | Generated header | Redistributed? |
 | --- | --- | --- | --- |
 | **Official Clawd set** (17 animations: core poses and persona scenes) | Anthropic's GIF/Lottie assets, fetched on demand | `firmware/src/splash_animations.h` | the header ships; the sources are not committed (see `NOTICE.md`) |
-| **Custom grid animations** (21: Codex, Kimi and Grok mascots and corner icons, six scenes, the four bikes) | hand-authored text grids in `assets/animations/` | `firmware/src/custom_animations.h` | yes, original art (MIT) |
+| **Custom grid animations** (25: Codex, Kimi, Grok and Z.ai mascots and corner icons, six scenes, the five bikes) | hand-authored text grids in `assets/animations/` | `firmware/src/custom_animations.h` | yes, original art (MIT) |
 
 Both headers are generated: do not hand-edit them. The engine treats the two
 tables as one catalog (`anim_count()` / `anim_at()`), so a custom animation
@@ -79,8 +79,8 @@ Two things to keep in mind:
   between idle and act.
 
 Corner icons are `<provider>.icon` grids (`codex.icon`, `kimi.icon`,
-`grok.icon`), Clawd-sized with the feet on row 36. Kimi's and Grok's (21×18
-and 18×18 cells) are hand-drawn portraits with two or three shade and
+`grok.icon`, `zai.icon`), Clawd-sized with the feet on row 36. Kimi's, Grok's and Z.ai's (21×18,
+18×18 and 16×18 cells) are hand-drawn portraits with two or three shade and
 highlight tones, a darker rim and `#141413` eyes: frame 0 is the still pose
 with a long hold and frame 1 closes the eyes for 140 ms, so the file is both
 the usage view's corner idle and its only act (a blink). Codex's (H14) is

@@ -110,7 +110,7 @@ static void refresh_title(void) {
     sim_display_set_title(t);
 }
 
-// SIM_SLOT=0-4 (see board.h) seeds the picked usage view in the in-memory
+// SIM_SLOT=0-5 (see board.h) seeds the picked usage view in the in-memory
 // NVS before ui_init() restores it, the headless stand-in for a swipe.
 static void seed_picked_view(void) {
     const char* slot = getenv("SIM_SLOT");
@@ -128,14 +128,30 @@ void ble_init(void) {
     refresh_title();
 }
 
-// Headless QA hooks (see board.h): SIM_SPLASH_PROVIDER=claude|codex|kimi|grok
+// Headless QA hooks (see board.h): SIM_SPLASH_PROVIDER=claude|codex|kimi|grok|zai
 // opens mascot mode for that provider, SIM_PARADE=1 starts the parade,
 // SIM_SCREEN=apps|focus opens the app center / Focus,
 // SIM_FOCUS=start|paused|done drives a Focus block. They
 // make the same calls as the serial `screen splash <p>` / `parade on`
 // commands, once the first scenario payloads have landed (the parade needs a
 // fresh slot, so it keeps trying until one is).
+// SIM_NEXT=<n> pages the usage carousel n times, one step every 300 ms from
+// 2 s on (serial `next`, the headless stand-in for taps).
+static void apply_paging_hook(void) {
+    static int left = -1;
+    static uint32_t next_ms = 2000;
+    if (left < 0) {
+        const char* n = getenv("SIM_NEXT");
+        left = n ? atoi(n) : 0;
+    }
+    if (left <= 0 || millis() < next_ms) return;
+    next_ms = millis() + 300;
+    left--;
+    if (!ui_carousel_next()) printf("[sim] SIM_NEXT: nothing to page to\n");
+}
+
 static void apply_env_hooks(void) {
+    apply_paging_hook();
     static bool done = false;
     if (done || millis() < 1000) return;
     const char* parade = getenv("SIM_PARADE");
@@ -166,7 +182,7 @@ static void apply_env_hooks(void) {
     if (!prov) return;
     for (int i = 0; i < PROVIDER_COUNT; i++)
         if (strcmp(prov, provider_short(i)) == 0) { ui_show_mascot(i); return; }
-    printf("[sim] SIM_SPLASH_PROVIDER=%s: unknown provider (claude|codex|kimi|grok)\n", prov);
+    printf("[sim] SIM_SPLASH_PROVIDER=%s: unknown provider (claude|codex|kimi|grok|zai)\n", prov);
 }
 
 void ble_tick(void) {

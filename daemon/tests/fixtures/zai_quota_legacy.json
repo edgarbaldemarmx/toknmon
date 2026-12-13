@@ -1,0 +1,3 @@
+{"code":200,"msg":"Operation successful","success":true,"data":{"level":"pro","limits":[
+  {"type":"TIME_LIMIT","unit":5,"number":1,"usage":1000,"currentValue":120,"remaining":880,"percentage":12,"nextResetTime":1797900000000},
+  {"type":"TOKENS_LIMIT","unit":3,"number":5,"percentage":42,"nextResetTime":1797300000000}]}}

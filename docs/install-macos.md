@@ -18,6 +18,7 @@ inherited from Clawdmeter, poll Claude only and are untested with ToknMon.
 | Codex CLI signed in with ChatGPT, with at least one session under `~/.codex/sessions` (optional) | the Codex provider reads the usage live from chatgpt.com with the Codex CLI's own sign-in (read-only, never refreshed), and local session logs as the fallback | run `codex` once and sign in |
 | Kimi Code CLI logged in once (optional) | `~/.kimi-code/credentials/*.json`; the daemon refreshes the token itself afterwards | run `kimi` and log in |
 | Grok Build CLI logged in (optional) | `~/.grok/auth.json`; the daemon refreshes the Grok token itself with Grok's own protocol (under Grok's `auth.json.lock`), and falls back to the CLI's own log only while that value is newer than 6 h | `grok login` |
+| Z.ai GLM Coding Plan (optional) | the Z.ai provider needs your Z.ai API key: it reads the one opencode stores (read-only), or `zai_api_key` from the ToknMon config | sign in to Z.ai in opencode (`opencode auth login`), or add `zai_api_key = …` to `~/.config/toknmon/config` |
 | `blueutil` (optional) | automatic repair of a stale Bluetooth bond | `brew install blueutil` (the installer offers it) |
 
 A board already flashed with ToknMon and paired with this Mac
@@ -94,7 +95,8 @@ What the installer does, in order (the banners it prints):
      daemon's own detection (`claude_usage_daemon.py --detect`, local files
      only) and prints a box with `<provider>: found` / `not found` plus the
      reason and how to fix it (install Claude Code and run `claude login`,
-     run the Codex CLI once, log in with the Kimi Code CLI, run `grok login`). The default
+     run the Codex CLI once, log in with the Kimi Code CLI, run `grok login`, sign in to Z.ai in
+     opencode or set `zai_api_key`). The default
      `auto` makes the daemon repeat that detection on every poll, so a CLI
      installed later shows up by itself; type an explicit list
      (`claude,codex`) to pin the set. With no provider detected the daemon
@@ -128,7 +130,7 @@ Options (`./install-mac.sh --help`):
 | Flag | Effect |
 | --- | --- |
 | `--yes`, `-y` | accept the default answer for every prompt; keep existing config values |
-| `--providers <list>` | `auto`, or a comma-separated subset of `claude,codex,kimi,grok`; an unknown name is an error |
+| `--providers <list>` | `auto`, or a comma-separated subset of `claude,codex,kimi,grok,zai`; an unknown name is an error |
 | `--device-name <name>` | the board's Bluetooth name (1–18 printable ASCII characters, no `#`) |
 | `--apps meter\|suite` | what the board offers: `suite` (default) is the meter plus the Focus timer behind the app center, `meter` hides them; stored as `apps` and pushed to the board |
 | `--no-prime` | skip the permission-priming foreground run |

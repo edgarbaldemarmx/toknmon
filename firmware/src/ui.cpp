@@ -431,12 +431,20 @@ static bool       fable_seen = false;        // a Claude payload carried the mod
 // It follows Claude in paging order and exists only while Claude's payload
 // carries that limit and the board has the dot canvas. Naming: a slot is a
 // provider's stored payload (slots[], ui_update_slot()); a view is a page of
-// the carousel. visible_view and picked_view hold view ids
-// (UI_VIEW_FABLE = PROVIDER_COUNT); view_provider() maps one to its slot.
+// the carousel. visible_view and picked_view hold view ids (ui.h): the ids
+// below UI_VIEW_FABLE are those provider slots, UI_VIEW_FABLE is Claude's,
+// and a view after it belongs to the slot one lower (UI_VIEW_ZAI →
+// PROVIDER_ZAI). view_provider() and provider_view() convert; never index
+// slots[] with a view id or show a slot index as a view.
 static const int VIEW_ORDER[UI_VIEW_COUNT] = {
-    PROVIDER_CLAUDE, UI_VIEW_FABLE, PROVIDER_CODEX, PROVIDER_KIMI, PROVIDER_GROK };
+    PROVIDER_CLAUDE, UI_VIEW_FABLE, PROVIDER_CODEX, PROVIDER_KIMI, PROVIDER_GROK, UI_VIEW_ZAI };
 
-static int view_provider(int v) { return v == UI_VIEW_FABLE ? PROVIDER_CLAUDE : v; }
+static int view_provider(int v) {
+    if (v == UI_VIEW_FABLE) return PROVIDER_CLAUDE;
+    return v > UI_VIEW_FABLE ? v - 1 : v;
+}
+// The view that shows provider slot `p` (never the Fable view).
+static int provider_view(int p) { return p >= UI_VIEW_FABLE ? p + 1 : p; }
 
 // ---- Parade ----
 // The splash parades the full-size mascots of every fresh provider. It never
@@ -469,13 +477,13 @@ static bool fable_available(void) {
 
 static bool view_fresh(int v) {
     if (v == UI_VIEW_FABLE) return fable_available() && slot_fresh(PROVIDER_CLAUDE);
-    return slot_fresh(v);
+    return slot_fresh(view_provider(v));
 }
 
 // Whether the view had data since boot (the boot stand-in ends when it does).
 static bool view_received(int v) {
     if (v == UI_VIEW_FABLE) return fable_seen;
-    return slots[v].received;
+    return slots[view_provider(v)].received;
 }
 
 static int view_pos(int v) {
@@ -1635,7 +1643,8 @@ void ui_init(void) {
     {
         int title_w = 0;
         const char* titles[] = { provider_name(PROVIDER_CLAUDE), provider_name(PROVIDER_CODEX),
-                                 provider_name(PROVIDER_KIMI), provider_name(PROVIDER_GROK), "Fable" };
+                                 provider_name(PROVIDER_KIMI), provider_name(PROVIDER_GROK),
+                                 provider_name(PROVIDER_ZAI), "Fable" };
         for (const char* t : titles) {
             const int w = text_w(L.mod_title_font, t);
             if (w > title_w) title_w = w;
@@ -1696,7 +1705,7 @@ static void upper_copy(const char* src, char* dst, size_t n) {
 // Title of the visible view: the provider name, or the model label on the
 // Fable view.
 static const char* view_title(int v) {
-    if (v != UI_VIEW_FABLE) return provider_name(v);
+    if (v != UI_VIEW_FABLE) return provider_name(view_provider(v));
     const char* label = slots[PROVIDER_CLAUDE].data.third_label;
     return label[0] ? label : "Fable";
 }
@@ -2163,7 +2172,7 @@ void ui_update_slot(int idx, const UsageData* data) {
     if (view_provider(want) == idx && view_fresh(want)) {
         show_view(want);
     } else if (!view_received(want) && (first || !view_fresh(visible_view))) {
-        show_view(idx);
+        show_view(provider_view(idx));
     } else if (view_provider(visible_view) == idx) {
         show_view(visible_view);
     }

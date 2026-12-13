@@ -92,6 +92,8 @@ through the whole catalog, custom animations included (`claude.bike`).
 - **Grok**: weekly (or monthly) credit window on the track and "N%
   remaining", in silver; Grok has no 5-hour window. The white Grokbot-style
   ball sits in the corner.
+- **Z.ai**: the same two-window module as Claude and Kimi, in lime; Zig, the
+  zigzag creature, in the corner. It is the last page, after Grok.
 - **Carousel**: the meter stays on the provider you picked; tap or swipe
   left/right to page through the fresh slots. The pick is stored on the
   board and restored after a reboot (until that provider's first payload
@@ -114,7 +116,7 @@ Long-press the meter to pin the splash to the provider on screen. The
 provider's full-size set plays in order: for Codex idle → dots → think → bike
 → scene *wave* → scene *rain*; for Kimi idle → glow → sleep → bike → scene
 *night* → scene *orbit*; for Grok idle → look → bike → scene
-*stars* → scene *build*; Claude keeps the official set. Each entry plays
+*stars* → scene *build*; for Z.ai idle → zip → bike; Claude keeps the official set. Each entry plays
 intro → loop (6 s) → outro, then the next; a tap, a horizontal swipe or PWR
 steps manually. The provider name shows top-center in its accent (Claude has
 no label, to keep the official look). Swipe vertically to return to the meter.
@@ -122,7 +124,7 @@ no label, to keep the official look). Swipe vertically to return to the meter.
 ### Parade
 
 In the parade every provider with live data gets **20 s** of full-size
-mascot in turn, Claude with its rate-group pick, Codex, Kimi and Grok with
+mascot in turn, Claude with its rate-group pick, Codex, Kimi, Grok and Z.ai with
 their sets. Taps step the current animation; the rotation keeps going. A vertical
 swipe returns to the meter and stops it. The parade never starts on its own:
 the meter stays on screen until you touch it. Start it with the serial
@@ -147,8 +149,8 @@ Open the USB serial console at **115200 baud**
 | `screen apps` / `screen focus` | show the app center / Focus ([`apps.md`](apps.md)) | `ok` |
 | `apps [list]` / `sidebtn [apps\|hid]` / `focus <action>` | app center and Focus controls, see [`apps.md`](apps.md) | see there |
 | `screen splash` | show the default (Claude) splash | `ok` |
-| `screen splash claude\|codex\|kimi\|grok` | mascot mode for that provider | `ok` / `err …` |
-| `slot 0-4` | show that view on the meter and make it the picked one (0 Claude, 1 Codex, 2 Kimi, 3 Grok, 4 Fable) | `ok` / `err slot not fresh` |
+| `screen splash claude\|codex\|kimi\|grok\|zai` | mascot mode for that provider | `ok` / `err …` |
+| `slot 0-5` | show that view on the meter and make it the picked one (0 Claude, 1 Codex, 2 Kimi, 3 Grok, 4 Fable, 5 Z.ai) | `ok` / `err slot not fresh` |
 | `next` | page the carousel | `ok` / `err need usage view and another fresh view` |
 | `splash next` / `splash prev` | step the animation (splash on screen) | `ok` / `err splash not on screen` |
 | `swipe up\|down\|left\|right` | inject a gesture through the same handlers as touch | `ok` |
@@ -164,7 +166,7 @@ Screenshots without touching the board:
 ./screenshot.sh out.png [port] --screen splash:codex    # mascot mode for Codex, then capture
 ```
 
-`usage:claude|codex|kimi|grok` sends `screen usage` and then `slot 0|1|2|3`. The raw
+`usage:claude|codex|kimi|grok|fable|zai` sends `screen usage` and then `slot 0|1|2|3|4|5`. The raw
 dump can stall while the board logs BLE traffic, so the script retries the
 whole capture up to 3 times (`retrying (n/3)`) and exits non-zero only after
 the last failure.

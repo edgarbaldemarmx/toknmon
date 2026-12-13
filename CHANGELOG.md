@@ -11,6 +11,20 @@ H0–H14); the entries below summarize them.
 
 ### Added
 
+- **Z.ai GLM Coding Plan provider**: a fifth page for the plan's five-hour
+  and weekly limits. The daemon asks Z.ai's quota endpoint
+  (`https://api.z.ai/api/monitor/usage/quota/limit`, not documented by Z.ai)
+  at most every 5 minutes with your API key: `zai_api_key` in the config, or
+  the key opencode stores when you sign in to Z.ai (opencode's database is
+  only read, never written or locked). `zai_usage_url` selects another host
+  (HTTPS only). With `providers = auto` it turns on by itself when a key is
+  found and stays off otherwise. On the board Z.ai is the last page of the
+  carousel (`slot 5`), in lime, with Zig, an original zigzag mascot (corner
+  icon, idle, a spring act and the bike in mascot mode and the parade).
+  Nothing moves for the other providers: their pages, their order and the
+  page you had picked stay as they were, and a board with an older firmware
+  simply ignores the Z.ai payload until it is reflashed.
+- Simulator: `SIM_NEXT=<n>` pages the usage carousel headlessly.
 - README showreel: a 12-second animated preview (`docs/media/showreel-preview.webp`)
   linking to the full 48-second showreel with its soundtrack, attached to the
   v1.1.0 release in landscape and vertical cuts.

@@ -1,0 +1,47 @@
+# Z.ai splash mascot, idle pose: Zig, a chunky lime zigzag creature (an
+# original character, not the Z.ai logo) with its face on the top bar. The
+# small version of the corner icon (zai.icon). Frame 0 rests, frame 1 blinks;
+# frame 0 matches the rest frames of zai.zip.
+name: zai.idle
+origin: 15 22
+palette:
+  . = transparent
+  h = #F1FFB8
+  b = #C6F26B
+  m = #98D136
+  d = #5C8C1C
+  k = #141413
+  w = #FFFFFF
+hold: 140
+--- hold=2200 # rest
+.hhhhhhhhhhhh.
+hbbbbbbbbbbbbm
+hbwkbbbbbwkbbm
+hbkkbbbbbkkbbm
+hbbbbbkkbbbbbm
+mbbbbbbbbbbbmd
+.dddddhbbbbmd.
+.....hbbbbmd..
+....hbbbbmd...
+...hbbbbmd....
+..hbbbbbhhhhh.
+.hbbbbbbbbbbbm
+.hbbbbbbbbbbbm
+.mbbbbbbbbbbmd
+..ddddddddddd.
+--- hold=140 # blink
+.hhhhhhhhhhhh.
+hbbbbbbbbbbbbm
+hbbbbbbbbbbbbm
+hbkkbbbbbkkbbm
+hbbbbbkkbbbbbm
+mbbbbbbbbbbbmd
+.dddddhbbbbmd.
+.....hbbbbmd..
+....hbbbbmd...
+...hbbbbmd....
+..hbbbbbhhhhh.
+.hbbbbbbbbbbbm
+.hbbbbbbbbbbbm
+.mbbbbbbbbbbmd
+..ddddddddddd.

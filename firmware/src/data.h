@@ -3,12 +3,13 @@
 
 // Provider slots. The daemon tags each payload with "p" (missing ⇒ claude);
 // the firmware keeps one UsageData per provider and shows them as a carousel.
-#define PROVIDER_COUNT 4
+#define PROVIDER_COUNT 5
 enum provider_t {
     PROVIDER_CLAUDE = 0,
     PROVIDER_CODEX  = 1,
     PROVIDER_KIMI   = 2,
     PROVIDER_GROK   = 3,
+    PROVIDER_ZAI    = 4,
 };
 
 // Display name ("Claude") and wire id ("claude", the value of the payload's
@@ -18,6 +19,7 @@ static inline const char* provider_name(int i) {
     case PROVIDER_CODEX: return "Codex";
     case PROVIDER_KIMI:  return "Kimi";
     case PROVIDER_GROK:  return "Grok";
+    case PROVIDER_ZAI:   return "Z.ai";
     default:             return "Claude";
     }
 }
@@ -26,6 +28,7 @@ static inline const char* provider_short(int i) {
     case PROVIDER_CODEX: return "codex";
     case PROVIDER_KIMI:  return "kimi";
     case PROVIDER_GROK:  return "grok";
+    case PROVIDER_ZAI:   return "zai";
     default:             return "claude";
     }
 }
